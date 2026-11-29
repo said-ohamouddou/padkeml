@@ -1,0 +1,142 @@
+{
+  "retrobench_version": "0.3.0",
+  "torch_version": "2.4.1+cu118",
+  "python_version": "3.12.4",
+  "name": "CIFAR10",
+  "model_id": "26352dc7b81a",
+  "model_class": "SmallCifarNet",
+  "n_inputs": 50,
+  "input_shape": [
+    3,
+    32,
+    32
+  ],
+  "input_dtype": "uint8",
+  "weights": "float32",
+  "runs": 3,
+  "warmup": 1,
+  "profile_reps": 2,
+  "max_outputs": 100,
+  "params": 33834,
+  "macs": 2811904,
+  "ops": [
+    {
+      "index": 0,
+      "name": "features_0_0",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        16,
+        32,
+        32
+      ],
+      "params": 448,
+      "macs": 442368
+    },
+    {
+      "index": 1,
+      "name": "features_0_3",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        16,
+        16,
+        16
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 2,
+      "name": "features_1_0",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        32,
+        16,
+        16
+      ],
+      "params": 4640,
+      "macs": 1179648
+    },
+    {
+      "index": 3,
+      "name": "features_1_3",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        32,
+        8,
+        8
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 4,
+      "name": "features_2_0",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        64,
+        8,
+        8
+      ],
+      "params": 18496,
+      "macs": 1179648
+    },
+    {
+      "index": 5,
+      "name": "features_2_3",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        64,
+        4,
+        4
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 6,
+      "name": "fc",
+      "kind": "linear",
+      "activation": "none",
+      "output_shape": [
+        10
+      ],
+      "params": 10250,
+      "macs": 10240
+    }
+  ],
+  "slots": [
+    4096,
+    16384
+  ],
+  "buffer_floats": 20480,
+  "inputs_heap_bytes": 153600,
+  "heap_estimate_bytes": 436392,
+  "jar_bytes": 303324,
+  "output_size": 10,
+  "class_names": [
+    "airplane",
+    "automobile",
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog",
+    "horse",
+    "ship",
+    "truck"
+  ],
+  "conversion_rel_diff": 2.675311198505564e-07,
+  "torch_accuracy": 0.92,
+  "torch_accuracy_float_inputs": 0.92,
+  "export_accuracy": 0.92,
+  "warnings": [],
+  "embedded_reference": "full",
+  "jar": "CIFAR10.jar",
+  "jad": "CIFAR10.jad"
+}

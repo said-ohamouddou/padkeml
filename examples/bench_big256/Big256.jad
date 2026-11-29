@@ -1,0 +1,11 @@
+MIDlet-1: Big256, /rb/icon.png, rb.BenchMIDlet
+MIDlet-Icon: /rb/icon.png
+MIDlet-Name: Big256
+MIDlet-Vendor: retrobench
+MIDlet-Version: 1.0.0
+MIDlet-Description: retrobench benchmark
+MicroEdition-Configuration: CLDC-1.1
+MicroEdition-Profile: MIDP-2.0
+Created-By: retrobench 0.3.0
+MIDlet-Jar-URL: Big256.jar
+MIDlet-Jar-Size: 223595

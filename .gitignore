@@ -1,0 +1,18 @@
+# Python and build output
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Datasets downloaded by the examples (MNIST, CIFAR-10)
+examples/data/
+
+# Written again by `retrobench verify`
+examples/bench*/desktop_results.*
+
+# Editors
+.idea/
+.vscode/
+*.swp

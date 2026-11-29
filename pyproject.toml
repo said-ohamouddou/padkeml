@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retrobench"
+dynamic = ["version"]
+description = "Benchmark PyTorch CNNs on old Java ME phones: export to a .jar, run it on the phone, get latency and accuracy."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Said" }]
+keywords = ["pytorch", "benchmark", "edge ai", "tinyml", "java me", "midp", "cldc", "mobile", "inference"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Java",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: System :: Benchmark",
+]
+dependencies = ["torch>=1.13", "numpy>=1.21"]
+
+[project.optional-dependencies]
+test = ["pytest>=7", "torchvision>=0.14"]
+
+[project.scripts]
+retrobench = "retrobench.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "retrobench._version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+retrobench = ["py.typed", "_runtime/icon.png", "_runtime/phone/rb/*.class",
+              "_runtime/desktop/rb/desktop/*.class"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: larger torchvision models"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]

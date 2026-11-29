@@ -1,0 +1,126 @@
+{
+  "retrobench_version": "0.3.0",
+  "torch_version": "2.4.1+cu118",
+  "python_version": "3.12.4",
+  "name": "LeNet",
+  "model_id": "554f28fb7a9d",
+  "model_class": "LeNet",
+  "n_inputs": 100,
+  "input_shape": [
+    1,
+    28,
+    28
+  ],
+  "input_dtype": "uint8",
+  "weights": "float32",
+  "runs": 5,
+  "warmup": 2,
+  "profile_reps": 5,
+  "max_outputs": 100,
+  "params": 61706,
+  "macs": 416520,
+  "ops": [
+    {
+      "index": 0,
+      "name": "conv1",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        6,
+        28,
+        28
+      ],
+      "params": 156,
+      "macs": 117600
+    },
+    {
+      "index": 1,
+      "name": "max_pool2d",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        6,
+        14,
+        14
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 2,
+      "name": "conv2",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        16,
+        10,
+        10
+      ],
+      "params": 2416,
+      "macs": 240000
+    },
+    {
+      "index": 3,
+      "name": "max_pool2d_1",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        16,
+        5,
+        5
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 4,
+      "name": "fc1",
+      "kind": "linear",
+      "activation": "relu",
+      "output_shape": [
+        120
+      ],
+      "params": 48120,
+      "macs": 48000
+    },
+    {
+      "index": 5,
+      "name": "fc2",
+      "kind": "linear",
+      "activation": "relu",
+      "output_shape": [
+        84
+      ],
+      "params": 10164,
+      "macs": 10080
+    },
+    {
+      "index": 6,
+      "name": "fc3",
+      "kind": "linear",
+      "activation": "none",
+      "output_shape": [
+        10
+      ],
+      "params": 850,
+      "macs": 840
+    }
+  ],
+  "slots": [
+    1176,
+    4704
+  ],
+  "buffer_floats": 5880,
+  "inputs_heap_bytes": 78400,
+  "heap_estimate_bytes": 414280,
+  "jar_bytes": 283670,
+  "output_size": 10,
+  "conversion_rel_diff": 1.60760415782911e-07,
+  "torch_accuracy": 0.97,
+  "torch_accuracy_float_inputs": 0.97,
+  "export_accuracy": 0.97,
+  "warnings": [],
+  "embedded_reference": "full",
+  "jar": "LeNet.jar",
+  "jad": "LeNet.jad"
+}

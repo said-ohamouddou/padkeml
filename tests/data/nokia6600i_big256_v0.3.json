@@ -1,0 +1,50 @@
+{
+"format": "retrobench-results",
+"version": 2,
+"name": "Big256",
+"model_id": "0215eb7d8d3c",
+"platform": "Nokia6600i-1c/36.16",
+"configuration": "CLDC-1.1",
+"profiles": "MIDP-2.1",
+"java_vm": null,
+"heap_total": 2097152,
+"heap_free_start": 1774304,
+"heap_free_loaded": 724452,
+"heap_free_end": 723928,
+"heap_total_loaded": 2097152,
+"heap_model_bytes": 1049852,
+"heap_model_min_bytes": 1343464,
+"params": 24570,
+"load_ms": 62,
+"first_run_ms": 36915,
+"n_inputs": 1,
+"runs": 3,
+"warmup": 1,
+"profile_reps": 1,
+"output_size": 10,
+"input_shape": [3,256,256],
+"batch_size": 1,
+"outputs": "full",
+"ref_agree": 1,
+"ref_max_rel_diff": 4.5552204E-7,
+"timing": "isolated",
+"screen_updates": 5,
+"labels": [7],
+"preds": [4],
+"times_ms": [
+[36484,36102,36126]
+],
+"output_values": [
+[-6.280757,-6.1415596,-1.8830245,0.035583347,1.9755054,0.07647037,-3.3465195,1.2447993,-4.336094,-2.3049269]
+],
+"layers": [
+{"index":0,"name":"features_0","kind":"conv","ms_total":2720,"reps":1},
+{"index":1,"name":"features_3","kind":"conv","ms_total":16342,"reps":1},
+{"index":2,"name":"features_6","kind":"maxpool","ms_total":109,"reps":1},
+{"index":3,"name":"features_7","kind":"conv","ms_total":15823,"reps":1},
+{"index":4,"name":"features_10","kind":"maxpool","ms_total":49,"reps":1},
+{"index":5,"name":"features_11","kind":"adaptive_avg","ms_total":7,"reps":1},
+{"index":6,"name":"fc","kind":"linear","ms_total":1,"reps":1}
+],
+"complete": true
+}

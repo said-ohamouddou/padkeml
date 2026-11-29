@@ -1,0 +1,142 @@
+{
+  "retrobench_version": "0.3.0",
+  "torch_version": "2.4.1+cu118",
+  "python_version": "3.12.4",
+  "name": "Big256",
+  "model_id": "0215eb7d8d3c",
+  "model_class": "BigInputNet",
+  "n_inputs": 1,
+  "input_shape": [
+    3,
+    256,
+    256
+  ],
+  "input_dtype": "uint8",
+  "weights": "float32",
+  "runs": 3,
+  "warmup": 1,
+  "profile_reps": 1,
+  "max_outputs": 100,
+  "params": 24570,
+  "macs": 40895104,
+  "ops": [
+    {
+      "index": 0,
+      "name": "features_0",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        16,
+        64,
+        64
+      ],
+      "params": 784,
+      "macs": 3145728
+    },
+    {
+      "index": 1,
+      "name": "features_3",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        32,
+        64,
+        64
+      ],
+      "params": 4640,
+      "macs": 18874368
+    },
+    {
+      "index": 2,
+      "name": "features_6",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        32,
+        32,
+        32
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 3,
+      "name": "features_7",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        64,
+        32,
+        32
+      ],
+      "params": 18496,
+      "macs": 18874368
+    },
+    {
+      "index": 4,
+      "name": "features_10",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        64,
+        16,
+        16
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 5,
+      "name": "features_11",
+      "kind": "adaptive_avg",
+      "activation": "none",
+      "output_shape": [
+        64,
+        1,
+        1
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 6,
+      "name": "fc",
+      "kind": "linear",
+      "activation": "none",
+      "output_shape": [
+        10
+      ],
+      "params": 650,
+      "macs": 640
+    }
+  ],
+  "slots": [
+    196608,
+    65536
+  ],
+  "buffer_floats": 262144,
+  "inputs_heap_bytes": 196608,
+  "heap_estimate_bytes": 1409000,
+  "jar_bytes": 223595,
+  "output_size": 10,
+  "class_names": [
+    "airplane",
+    "automobile",
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog",
+    "horse",
+    "ship",
+    "truck"
+  ],
+  "conversion_rel_diff": 2.0891028727408318e-07,
+  "torch_accuracy": 0.0,
+  "torch_accuracy_float_inputs": 0.0,
+  "export_accuracy": 0.0,
+  "warnings": [],
+  "embedded_reference": "full",
+  "jar": "Big256.jar",
+  "jad": "Big256.jad"
+}

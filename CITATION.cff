@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use retrobench in your research, please cite it."
+title: "retrobench: benchmarking PyTorch CNNs on legacy Java ME phones"
+type: software
+authors:
+  - name: "Said"
+license: Apache-2.0
+version: 0.3.0

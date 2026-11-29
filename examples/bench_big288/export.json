@@ -1,0 +1,144 @@
+{
+  "retrobench_version": "0.3.0",
+  "torch_version": "2.4.1+cu118",
+  "python_version": "3.12.4",
+  "name": "Big288",
+  "model_id": "82ab35efb5b7",
+  "model_class": "BigInputNet",
+  "n_inputs": 1,
+  "input_shape": [
+    3,
+    288,
+    288
+  ],
+  "input_dtype": "uint8",
+  "weights": "float32",
+  "runs": 3,
+  "warmup": 1,
+  "profile_reps": 1,
+  "max_outputs": 100,
+  "params": 24570,
+  "macs": 51757696,
+  "ops": [
+    {
+      "index": 0,
+      "name": "features_0",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        16,
+        72,
+        72
+      ],
+      "params": 784,
+      "macs": 3981312
+    },
+    {
+      "index": 1,
+      "name": "features_3",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        32,
+        72,
+        72
+      ],
+      "params": 4640,
+      "macs": 23887872
+    },
+    {
+      "index": 2,
+      "name": "features_6",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        32,
+        36,
+        36
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 3,
+      "name": "features_7",
+      "kind": "conv",
+      "activation": "relu",
+      "output_shape": [
+        64,
+        36,
+        36
+      ],
+      "params": 18496,
+      "macs": 23887872
+    },
+    {
+      "index": 4,
+      "name": "features_10",
+      "kind": "maxpool",
+      "activation": "none",
+      "output_shape": [
+        64,
+        18,
+        18
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 5,
+      "name": "features_11",
+      "kind": "adaptive_avg",
+      "activation": "none",
+      "output_shape": [
+        64,
+        1,
+        1
+      ],
+      "params": 0,
+      "macs": 0
+    },
+    {
+      "index": 6,
+      "name": "fc",
+      "kind": "linear",
+      "activation": "none",
+      "output_shape": [
+        10
+      ],
+      "params": 650,
+      "macs": 640
+    }
+  ],
+  "slots": [
+    248832,
+    82944
+  ],
+  "buffer_floats": 331776,
+  "inputs_heap_bytes": 248832,
+  "heap_estimate_bytes": 1739752,
+  "jar_bytes": 237024,
+  "output_size": 10,
+  "class_names": [
+    "airplane",
+    "automobile",
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog",
+    "horse",
+    "ship",
+    "truck"
+  ],
+  "conversion_rel_diff": 1.853270511379035e-07,
+  "torch_accuracy": 0.0,
+  "torch_accuracy_float_inputs": 0.0,
+  "export_accuracy": 0.0,
+  "warnings": [
+    "the benchmark needs ~1699 KB of Java heap (weights 96 KB, activations 1296 KB, inputs 243 KB); old phones often have 1-2 MB, about 1536 KB of it usable. Even one input does not fit: make the input smaller, or shrink it early in the model (e.g. a stride-2 first layer or fewer channels in it), which makes the activations smaller"
+  ],
+  "embedded_reference": "full",
+  "jar": "Big288.jar",
+  "jad": "Big288.jad"
+}
