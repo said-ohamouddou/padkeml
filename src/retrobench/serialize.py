@@ -1,5 +1,9 @@
 """Binary files read by the phone runtime (java/phone/rb): model.bin, inputs.bin, bench.cfg.
 
+The jar stores model.bin, inputs.bin and ref.bin cut into parts of PART_BYTES (model.bin.0,
+model.bin.1, ...), read one at a time by java/phone/rb/Parts.java: some phones hold an opened jar
+file whole in the Java heap, next to the arrays read from it.
+
 All numbers are big-endian (Java's DataInputStream).
 
 model.bin (version 1)
@@ -18,7 +22,8 @@ ref.bin (optional): int magic "RBR1", int n, int k, byte full, int top1[n], [flo
 
 classes.bin (optional): int count, then count names as Java modified-UTF-8 strings (DataInputStream.readUTF)
 
-bench.cfg: key=value lines (name, model_id, runs, warmup, profile_reps, max_outputs, input_shape=C,H,W)
+bench.cfg: key=value lines (name, model_id, runs, warmup, profile_reps, max_outputs, input_shape=C,H,W,
+    model_parts, inputs_parts, ref_parts)
 
 inputs.bin (version 1)
     int magic "RBI1", int version, int count, int size, int channels, byte dtype (0 float32 | 1 uint8)
@@ -39,10 +44,16 @@ MODEL_MAGIC = 0x52424D31
 INPUTS_MAGIC = 0x52424931
 REF_MAGIC = 0x52425231
 VERSION = 1
+PART_BYTES = 32 * 1024
 
 OP_CODES = {"conv": 1, "linear": 2, "affine": 3, "act": 4, "maxpool": 5, "avgpool": 6,
             "adaptive_avg": 7, "adaptive_max": 8, "add": 9, "mul": 10, "concat": 11,
             "softmax": 12, "log_softmax": 13, "scalar": 14}
+
+
+def split_parts(name: str, data: bytes) -> dict:
+    """{"model.bin.0": first PART_BYTES bytes, "model.bin.1": ...}."""
+    return {f"{name}.{i}": data[o:o + PART_BYTES] for i, o in enumerate(range(0, len(data), PART_BYTES))}
 
 
 def quantize_int8(w: np.ndarray):

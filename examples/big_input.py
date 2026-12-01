@@ -1,13 +1,13 @@
-"""Example: the biggest colour image an old phone can take, benchmarked as a single input.
+"""Example: a big colour image on an old phone, benchmarked as a single input.
 
     python examples/big_input.py                      # trains (GPU: a few minutes), exports 256x256
-    python examples/big_input.py --sizes 256 288      # also a 288x288 jar, to probe the phone's limit
+    python examples/big_input.py --sizes 256 288      # also a 288x288 jar
 
 With big images the input itself fills the phone's memory: one colour image takes 15 bytes per
 pixel on the phone (3 as stored bytes, 12 as floats in the network). So the network shrinks the
 image at once with a 4x4, stride-4 first layer ("patchify"), and the jar holds a single image.
 Export estimates for this network: 256x256 needs about 1.4 MB of Java heap (a Nokia 6600i has
-about 1.7 MB free), 288x288 about 1.7 MB. About 41 million multiply-adds at 256x256: 36 s per image
+a 2 MB heap), 288x288 about 1.7 MB. About 41 million multiply-adds at 256x256: 36 s per image
 on a Nokia 6600i (measured).
 
 The network is trained on CIFAR-10 photos (32x32) enlarged to the input size, so the phone's

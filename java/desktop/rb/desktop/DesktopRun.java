@@ -4,6 +4,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import rb.Bench;
+import rb.Parts;
 
 /**
  * Runs a benchmark jar's model on a desktop JVM (same Java code as the phone), to check
@@ -23,8 +24,11 @@ public final class DesktopRun {
         }
         Bench bench = new Bench();
         bench.configure(res("/bench.cfg"));
-        bench.run(res("/model.bin"), res("/inputs.bin"), DesktopRun.class.getResourceAsStream("/ref.bin"),
-                new Bench.Listener() {
+        Class<?> c = DesktopRun.class;
+        InputStream model = new Parts(c, "/model.bin", bench.modelParts);
+        InputStream inputs = new Parts(c, "/inputs.bin", bench.inputsParts);
+        InputStream ref = bench.refParts > 0 ? new Parts(c, "/ref.bin", bench.refParts) : null;
+        bench.run(model, inputs, ref, new Bench.Listener() {
             public void progress(String what, int done, int total) {
                 // quiet
             }

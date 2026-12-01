@@ -37,6 +37,8 @@ public final class Bench {
     public int warmup = 1;
     public int profileReps = 0;
     public int maxOutputs = 100;
+    /** How many parts each data file has in the jar (see Parts); 0 = the file is not there. */
+    public int modelParts, inputsParts, refParts;
     /** Shape of one input without the batch dimension, e.g. {1, 28, 28}; null if unknown. */
     public int[] inputShape;
 
@@ -72,6 +74,9 @@ public final class Bench {
         else if (k.equals("warmup")) warmup = Math.max(0, Integer.parseInt(v));
         else if (k.equals("profile_reps")) profileReps = Math.max(0, Integer.parseInt(v));
         else if (k.equals("max_outputs")) maxOutputs = Integer.parseInt(v);
+        else if (k.equals("model_parts")) modelParts = Integer.parseInt(v);
+        else if (k.equals("inputs_parts")) inputsParts = Integer.parseInt(v);
+        else if (k.equals("ref_parts")) refParts = Integer.parseInt(v);
         else if (k.equals("input_shape")) inputShape = ints(v);
     }
 
@@ -100,10 +105,13 @@ public final class Bench {
     int[][] topClass;
     float[][] topProb;
     private long[] layerMs;
-    long loadMs, firstRun, totalLoaded, modelBytes, modelMinBytes, medianMs, meanMs, minMs, maxMs;
+    long loadMs, firstRun, totalLoaded, usedLoaded, modelBytes, modelMinBytes, medianMs, meanMs, minMs, maxMs;
     private int params;
 
-    /** refIn may be null: then the phone cannot check its outputs against the PC's. */
+    /**
+     * refIn may be null: then the phone cannot check its outputs against the PC's. The streams are
+     * read one after another, each closed before the next is first read (Parts opens nothing sooner).
+     */
     public void run(InputStream modelIn, InputStream inputsIn, InputStream refIn, Listener listener)
             throws IOException {
         Runtime rt = Runtime.getRuntime();
@@ -124,11 +132,11 @@ public final class Bench {
         rt.gc();
         long freeLoaded = rt.freeMemory();
         totalLoaded = rt.totalMemory();
+        usedLoaded = totalLoaded - freeLoaded;
         // Heap taken by the model + inputs: growth of the *used* heap (some VMs grow the heap itself).
         modelBytes = (totalLoaded - freeLoaded) - (heapTotal - freeStart);
         // What the model + inputs need at the very least (weights and buffers are float arrays).
-        // Some phones (e.g. Series 40) report heap figures that are lower than this: then the
-        // measurement is not usable, and the summary says so.
+        // Growth below this is not the model's size.
         modelMinBytes = 4L * (net.paramCount + net.bufferFloats) + data.bytes();
 
         // Optional reference from the PC (ref.bin): top-1 per input, and all outputs if small.
@@ -220,7 +228,7 @@ public final class Bench {
         listener.progress("Done", 1, 1);
 
         // ---- results file (JSON, docs/results-format.md) ----
-        StringBuffer sb = new StringBuffer(1024 + n * (16 + 6 * runs) + outs.length());
+        StringBuffer sb = new StringBuffer(1500 + 100 * net.opCount + n * (24 + 8 * runs) + outs.length());
         sb.append("{\n");
         jv(sb, "format", "retrobench-results");
         jn(sb, "version", RESULTS_VERSION);
@@ -258,6 +266,7 @@ public final class Bench {
         num(sb, refMaxRel);
         sb.append(",\n");
         jv(sb, "timing", "isolated");
+        jv(sb, "loader", "parts");
         jn(sb, "screen_updates", screenUpdates);
         key(sb, "labels");
         sb.append('[');
@@ -277,6 +286,7 @@ public final class Bench {
         sb.append("],\n");
         key(sb, full ? "output_values" : "output_top5");
         sb.append("[\n").append(outs).append(n > 0 ? "\n],\n" : "],\n");
+        outs = null;                // free the memory before the text is copied into the results string
         key(sb, "layers");
         sb.append("[\n");
         if (profileReps > 0) {
@@ -329,7 +339,7 @@ public final class Bench {
         };
     }
 
-    /** True if the phone's heap figures can be believed for this model. */
+    /** True if the heap grew by at least what the model + inputs must take. */
     public boolean memoryMeasured() {
         return modelBytes >= modelMinBytes;
     }
@@ -345,6 +355,9 @@ public final class Bench {
     String memoryLine() {
         if (memoryMeasured()) {
             return "Model + inputs: " + modelBytes / 1024 + " KB (heap " + totalLoaded / 1024 + " KB)";
+        }
+        if (usedLoaded >= modelMinBytes) {
+            return "Heap in use: " + usedLoaded / 1024 + " of " + totalLoaded / 1024 + " KB (model + inputs + app)";
         }
         return "Model + inputs: at least " + modelMinBytes / 1024 + " KB (phone's heap figures unreliable)";
     }

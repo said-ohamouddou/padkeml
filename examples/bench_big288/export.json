@@ -116,8 +116,11 @@
   ],
   "buffer_floats": 331776,
   "inputs_heap_bytes": 248832,
-  "heap_estimate_bytes": 1739752,
-  "jar_bytes": 237024,
+  "reference_heap_bytes": 44,
+  "results_heap_bytes": 1210,
+  "heap_per_input_bytes": 250086,
+  "heap_estimate_bytes": 1741006,
+  "jar_bytes": 248648,
   "output_size": 10,
   "class_names": [
     "airplane",
@@ -135,9 +138,7 @@
   "torch_accuracy": 0.0,
   "torch_accuracy_float_inputs": 0.0,
   "export_accuracy": 0.0,
-  "warnings": [
-    "the benchmark needs ~1699 KB of Java heap (weights 96 KB, activations 1296 KB, inputs 243 KB); old phones often have 1-2 MB, about 1536 KB of it usable. Even one input does not fit: make the input smaller, or shrink it early in the model (e.g. a stride-2 first layer or fewer channels in it), which makes the activations smaller"
-  ],
+  "warnings": [],
   "embedded_reference": "full",
   "jar": "Big288.jar",
   "jad": "Big288.jad"

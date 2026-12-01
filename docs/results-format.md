@@ -39,6 +39,7 @@ NaN or infinite outputs, which JSON does not allow.
 "ref_agree": 100,
 "ref_max_rel_diff": 2.3355449E-7,
 "timing": "isolated",
+"loader": "parts",
 "screen_updates": 37,
 "labels": [7, 2, ...],
 "preds": [7, 2, ...],
@@ -66,15 +67,16 @@ NaN or infinite outputs, which JSON does not allow.
 | `heap_total`, `heap_total_loaded` | `Runtime.totalMemory()` at the start and after loading the model and inputs (bytes) |
 | `heap_free_start`, `heap_free_loaded`, `heap_free_end` | `Runtime.freeMemory()` before loading, after loading, at the end |
 | `heap_model_bytes` | used heap after loading − used heap before: the model + inputs |
-| `heap_model_min_bytes` | the least the model + inputs can take (4 × (weights + buffer floats) + inputs). `heap_model_bytes` below this means the phone's heap figures are unusable |
+| `heap_model_min_bytes` | the least the model + inputs can take (4 × (weights + buffer floats) + inputs). `heap_model_bytes` below this is not the model's size: on phones that hold opened files in the heap (Nokia 6600i), jars without `loader: parts` opened the data files before the first reading, and their freed copies hid the model's growth. `heap_total_loaded` − `heap_free_loaded` is still the whole heap in use |
 | `params`, `output_size` | number of weights; values per output |
 | `input_shape`, `batch_size` | one input's shape without the batch dimension (from `bench.cfg`; `[]` if the jar did not say), and inputs per inference: always `1`, the phone runs one input at a time |
-| `load_ms`, `first_run_ms` | time to read `model.bin`; the very first inference |
+| `load_ms`, `first_run_ms` | time to read `model.bin` (with `loader: parts` this includes opening it); the very first inference |
 | `n_inputs`, `runs`, `warmup`, `profile_reps` | the workload |
 | `outputs` | `"full"`: `output_values` has every output value; `"top5"` (outputs larger than `max_outputs`): `output_top5` has `[class, value]` pairs, best first |
 | `ref_agree` | inputs whose top-1 matches the PC's (`null` without `ref.bin`) |
 | `ref_max_rel_diff` | max \|phone − PC\| / max \|PC\|, checked on the phone (`null` unless `ref.bin` holds all outputs) |
 | `timing`, `screen_updates` | `"isolated"`: no screen redraw during timed runs (see below); how many progress updates there were |
+| `loader` | `"parts"`: the data files are stored in parts, opened one at a time. Missing in older files, whose jars opened whole files before timing the load |
 | `labels`, `preds` | per input: the label (`-1` = none) and the phone's top-1 class |
 | `times_ms` | per input, one time per run (integer ms from `System.currentTimeMillis()`) |
 | `layers` | per operation: total ms over `reps` repetitions on input 0 (empty when `profile_reps` is 0) |

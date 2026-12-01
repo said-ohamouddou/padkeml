@@ -22,9 +22,22 @@ from .reference import run_graph
 
 # Typical limits of mid-2000s Java ME phones (they vary a lot by model).
 JAR_WARN_BYTES = 1024 * 1024
-# A Nokia 6600i reports a 2 MB heap with about 1.7 MB free when the benchmark starts; the results
-# page and the results file need some of that too.
-HEAP_WARN_BYTES = 1536 * 1024
+# A Nokia 6600i has a 2 MB heap; a run estimated at 1972 KB finished, with about 110 KB free. The rest
+# is for the results page.
+HEAP_WARN_BYTES = 1900 * 1024
+# The app (about 27 KB on a Nokia 6600i) and the one part of a data file that is open while loading.
+HEAP_OVERHEAD_BYTES = 64 * 1024
+APP_BYTES = 28 * 1024
+
+
+def results_text_chars(runs: int, outputs: int, max_outputs: int, ops: int) -> tuple[int, int]:
+    """Upper bound of the results file's size in characters: (fixed part, part per input). See Bench.java."""
+    per_input = 24 + 8 * runs + (3 + 13 * outputs if outputs <= max_outputs else 3 + 20 * min(5, outputs))
+    return 1500 + 100 * ops, per_input
+
+
+# While the results text is made, its characters are in memory about 3 times, at 2 bytes each.
+RESULTS_BYTES_PER_CHAR = 6
 
 
 class ConversionCheckError(Exception):
@@ -55,7 +68,7 @@ class ExportResult:
             f"  compute  {i['macs']:,} multiply-adds per input, {len(i['ops'])} operations",
             f"  memory   ~{i['heap_estimate_bytes'] / 1024:.0f} KB of Java heap needed "
             f"(weights {i['params'] * 4 / 1024:.0f} KB + buffers {i['buffer_floats'] * 4 / 1024:.0f} KB"
-            f" + inputs {i['inputs_heap_bytes'] / 1024:.0f} KB)",
+            f" + inputs {i['inputs_heap_bytes'] / 1024:.0f} KB + results {i['results_heap_bytes'] / 1024:.0f} KB + app)",
             f"  check    exported graph vs PyTorch: max relative difference {i['conversion_rel_diff']:.1e}",
         ]
         if i.get("torch_accuracy") is not None:
@@ -158,19 +171,25 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
 
     model_bin, plan = serialize.model_bytes(g)
     model_id = hashlib.sha256(model_bin + in_bytes).hexdigest()[:12]
+    k = ir_out.shape[1]
+    mode = embed_reference if embed_reference != "auto" else ("full" if n * k <= 20000 else "top1")
+    data = {"model.bin": model_bin, "inputs.bin": in_bytes}
+    if mode != "none":
+        data["ref.bin"] = serialize.reference_bytes(ir_out, full=(mode == "full"))
+    parts = {name_: serialize.split_parts(name_, content) for name_, content in data.items()}
     cfg = serialize.config_text({
         "name": name, "model_id": model_id, "runs": runs, "warmup": warmup,
         "profile_reps": profile_reps, "max_outputs": max_outputs,
         "input_shape": ",".join(str(int(d)) for d in x.shape[1:]),
+        "model_parts": len(parts["model.bin"]), "inputs_parts": len(parts["inputs.bin"]),
+        "ref_parts": len(parts.get("ref.bin", ())),
     })
 
     jar = out_dir / f"{name.replace(' ', '_')}.jar"
     jad = jar.with_suffix(".jad")
-    files = {"model.bin": model_bin, "inputs.bin": in_bytes, "bench.cfg": cfg.encode()}
-    k = ir_out.shape[1]
-    mode = embed_reference if embed_reference != "auto" else ("full" if n * k <= 20000 else "top1")
-    if mode != "none":
-        files["ref.bin"] = serialize.reference_bytes(ir_out, full=(mode == "full"))
+    files = {"bench.cfg": cfg.encode()}
+    for content in parts.values():
+        files.update(content)
     if class_names is not None:
         files["classes.bin"] = serialize.class_names_bytes(class_names)
     jar_size = build_jar(jar, name, files)
@@ -192,20 +211,32 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
     params = g.param_count()
     per_input = int(np.prod(x.shape[1:])) * (1 if input_dtype == "uint8" else 4)
     inputs_heap = n * per_input
-    fixed_heap = params * 4 + plan["buffer_floats"] * 4 + 64 * 1024      # everything but the inputs
-    heap = fixed_heap + inputs_heap
+    ref_per_input = {"full": 4 * (out_size + 1), "top1": 4, "none": 0}[mode]
+    # Two peaks: while loading (the app and one part of a data file on top of the model and inputs), and at
+    # the end, when the results text is made. The larger fixed part is used, and the results text of every
+    # input is always counted, so this is an upper estimate.
+    chars_fixed, chars_per_input = results_text_chars(runs, out_size, max_outputs, len(ops))
+    overhead = max(HEAP_OVERHEAD_BYTES, APP_BYTES + RESULTS_BYTES_PER_CHAR * chars_fixed)
+    results_per_input = RESULTS_BYTES_PER_CHAR * chars_per_input + 8 * runs + 100      # + the times and answers
+    fixed_heap = params * 4 + plan["buffer_floats"] * 4 + overhead
+    heap_per_input = per_input + ref_per_input + results_per_input
+    heap = fixed_heap + n * heap_per_input
     warn = []
     if jar_size > JAR_WARN_BYTES:
-        warn.append(f"the jar is {jar_size / 1024:.0f} KB; many older phones refuse jars over 1 MB "
-                    "(try weights='int8' or fewer inputs)")
+        warn.append(f"the jar is {jar_size / 1024:.0f} KB; the limit depends on the phone (a Nokia 6600i installs "
+                    "4 MB, some older phones refuse jars over 1 MB or less): try it, or make the jar smaller "
+                    "with weights='int8' or fewer inputs")
     if heap > HEAP_WARN_BYTES:
         msg = (f"the benchmark needs ~{heap / 1024:.0f} KB of Java heap (weights {params * 4 / 1024:.0f} KB, "
-               f"activations {plan['buffer_floats'] * 4 / 1024:.0f} KB, inputs {inputs_heap / 1024:.0f} KB); "
+               f"activations {plan['buffer_floats'] * 4 / 1024:.0f} KB, inputs {inputs_heap / 1024:.0f} KB, results {n * results_per_input / 1024:.0f} KB); "
                f"old phones often have 1-2 MB, about {HEAP_WARN_BYTES // 1024} KB of it usable")
-        fit = (HEAP_WARN_BYTES - fixed_heap) // per_input
+        fit = (HEAP_WARN_BYTES - fixed_heap) // heap_per_input
         if fit >= 1 and fit < n:
             msg += (f". With big inputs, embed fewer: about {fit} input{'s' if fit > 1 else ''} fit "
-                    f"(each takes {per_input / 1024:.0f} KB), e.g. inputs[:{fit}]")
+                    f"(each takes {heap_per_input / 1024:.0f} KB), e.g. inputs[:{fit}]")
+        elif fit < 1 and params >= plan["buffer_floats"]:
+            msg += (". Even one input does not fit, and the memory is mostly the weights: use a model with fewer "
+                    "parameters (int8 weights make the jar smaller, not the memory)")
         elif fit < 1:
             msg += (". Even one input does not fit: make the input smaller, or shrink it early in the model "
                     "(e.g. a stride-2 first layer or fewer channels in it), which makes the activations smaller")
@@ -221,7 +252,9 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "runs": runs, "warmup": warmup, "profile_reps": profile_reps, "max_outputs": max_outputs,
         "params": params, "macs": int(sum(o["macs"] for o in ops)), "ops": ops,
         "slots": plan["slots"], "buffer_floats": plan["buffer_floats"],
-        "inputs_heap_bytes": inputs_heap, "heap_estimate_bytes": heap, "jar_bytes": jar_size,
+        "inputs_heap_bytes": inputs_heap, "reference_heap_bytes": n * ref_per_input,
+        "results_heap_bytes": n * results_per_input, "heap_per_input_bytes": heap_per_input,
+        "heap_estimate_bytes": heap, "jar_bytes": jar_size,
         "output_size": out_size, "class_names": class_names,
         "conversion_rel_diff": rel,
         "torch_accuracy": acc(torch_out),

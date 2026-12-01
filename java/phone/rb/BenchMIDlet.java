@@ -130,7 +130,9 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
 
     private void runBench() {
         try {
-            bench.run(resource("/model.bin"), resource("/inputs.bin"), resource("/ref.bin"), this);
+            Class c = getClass();
+            bench.run(new Parts(c, "/model.bin", bench.modelParts), new Parts(c, "/inputs.bin", bench.inputsParts),
+                    bench.refParts > 0 ? new Parts(c, "/ref.bin", bench.refParts) : null, this);
             String saved = save();
             if (gauge != null) main.delete(main.size() - 1);
             gauge = null;
@@ -141,8 +143,8 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
             showResults();                                  // open the results page straight away
         } catch (OutOfMemoryError e) {
             Runtime rt = Runtime.getRuntime();
-            status.setText("Out of memory. The model or its buffers do not fit in this phone's Java heap ("
-                    + rt.totalMemory() / 1024 + " KB). Try a smaller model, int8 weights or fewer inputs.");
+            status.setText("Out of memory. The model, its buffers and the inputs do not fit in this phone's Java heap ("
+                    + rt.totalMemory() / 1024 + " KB). Try fewer or smaller inputs, or a smaller model.");
         } catch (Throwable e) {
             status.setText("Error: " + e);
         }

@@ -21,6 +21,25 @@ class ResultsFormatError(Exception):
     pass
 
 
+# Student's t (97.5%) for 1..30 degrees of freedom; 1.96 beyond.
+_T975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
+         2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042)
+
+
+def _ci95(times) -> float:
+    """Half-width of the 95% confidence interval of the mean, from every timed run (pauses included).
+
+    It treats the runs as independent, and covers this one benchmark run only: repeating the benchmark
+    can shift the result by more (about 1% on a Nokia 6600i).
+    """
+    n = len(times)
+    if n < 2:
+        return 0.0
+    t = _T975[n - 2] if n - 1 <= len(_T975) else 1.96
+    return float(t * times.std(ddof=1) / math.sqrt(n))
+
+
+
 @dataclass
 class Report:
     meta: dict
@@ -182,7 +201,7 @@ class Report:
         """Timing statistics. skip_passes: leave out the first timed passes over the inputs."""
         t = self.times_ms[:, skip_passes:]
         per_input = np.median(t, axis=1)
-        flat = t.reshape(-1)
+        flat = t.reshape(-1).astype(float)
         mean = float(flat.mean())
         return {
             "mean_ms": mean,
@@ -191,7 +210,7 @@ class Report:
             "min_ms": float(flat.min()),
             "max_ms": float(flat.max()),
             "p90_ms": float(np.percentile(flat, 90)),
-            "ci95_mean_ms": float(1.96 * per_input.std(ddof=1) / math.sqrt(len(per_input))) if len(per_input) > 1 else 0.0,
+            "ci95_mean_ms": _ci95(flat),
             "throughput_per_s": 1000.0 / mean if mean > 0 else float("inf"),
             "first_run_ms": float(self.meta.get("first_run_ms", "nan")),
             "load_ms": float(self.meta.get("load_ms", "nan")),
@@ -214,7 +233,14 @@ class Report:
         if minimum is None and num("params") is not None:
             minimum = 4 * num("params") + 4 * int(info.get("buffer_floats", 0)) + int(info.get("inputs_heap_bytes", 0))
         measured_ok = model is not None and (minimum is None or model >= minimum)
-        return {"heap_total_bytes": num("heap_total_loaded") or total,
+        # All the heap in use once the model and inputs are loaded (app included). Older jars opened
+        # their data files before the first reading; on phones that hold opened files in the heap the freed
+        # copies then hide the model's growth, but not this figure.
+        total_loaded = num("heap_total_loaded") or total
+        used = total_loaded - loaded if total_loaded is not None and loaded is not None else None
+        return {"heap_total_bytes": total_loaded,
+                "heap_used_bytes": used,
+                "heap_used_plausible": used is not None and (minimum is None or used >= minimum),
                 "model_and_inputs_bytes": model,
                 "model_and_inputs_min_bytes": minimum,
                 "model_and_inputs_estimate_bytes": info.get("heap_estimate_bytes"),
@@ -329,14 +355,14 @@ class Report:
                          "some times include redraw delays, so quote the median, not the mean (re-export with "
                          "retrobench 0.2 for clean timings)")
         mem = self.memory()
-        if not mem["measured"] and mem["model_and_inputs_bytes"] is not None:
+        if not mem["measured"] and not mem["heap_used_plausible"] and mem["model_and_inputs_bytes"] is not None:
             notes.append("this device's heap figures (Runtime.freeMemory/totalMemory) can't account for the model, "
                          "so its memory use was not measured; the memory line shows the least it needs and the "
                          "export's estimate instead")
         lat = self.latency()
         if lat["median_ms"] < 20:
             notes.append("median under 20 ms: phone clocks often tick in 1-16 ms steps, so use more runs "
-                         "or a bigger batch for precise numbers")
+                         "(runs=...) or a bigger model for precise numbers")
         return notes
 
     def __str__(self) -> str:
@@ -373,6 +399,9 @@ class Report:
             line = f"  memory     heap {mem['heap_total_bytes'] / 1024:.0f} KB"
             if mem["measured"] and used is not None:
                 line += f", model + inputs {used / 1024:.0f} KB"
+            elif mem["heap_used_plausible"]:
+                line += (f", {mem['heap_used_bytes'] / 1024:.0f} KB in use after loading "
+                         f"(model + inputs: at least {mem['model_and_inputs_min_bytes'] / 1024:.0f} KB; the rest is the app)")
             elif used is not None:
                 line += (f", model + inputs NOT MEASURABLE: the phone reported {used / 1024:.0f} KB, but they "
                          f"need at least {mem['model_and_inputs_min_bytes'] / 1024:.0f} KB")

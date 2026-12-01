@@ -2,6 +2,20 @@
 
 ## 0.3.0 (unreleased)
 
+* **Loading takes about half the memory.** Some phones (Nokia 6600i) hold an opened jar file whole in
+  the Java heap, so loading needed the weights twice. The jar now stores `model.bin`, `inputs.bin` and
+  `ref.bin` in 32 KB parts, opened one at a time. The data itself and the model ids are unchanged.
+  `load_ms` now includes opening the model, so it cannot be compared with older jars, and `verify`
+  runs only the new layout. The example jars are rebuilt with the same models and inputs. On a Nokia
+  6600i the largest float32 model that ran went from 230,348 to 486,306 weights.
+* **Memory estimate.** `export()` now counts the PC's outputs and the results text, warns above
+  1.9 MB (was 1.5), and its warning says whether the weights or the activations are too big. The out-of-memory message on the
+  phone and the jar-size warning are corrected too (a Nokia 6600i installs 4 MB).
+* **Report: memory.** When the heap growth can't be the model's, the report shows the heap in use after
+  loading. This works for existing results files: it was "NOT MEASURABLE" before.
+* **Report: the ± of the mean was too small.** It came from the per-input medians, which hide the
+  phone's pauses (LeNet on a Nokia 6600i: ± 0.2 ms, now ± 3.1 ms). Medians are unchanged.
+* README: how to choose the image size and the number of inputs.
 * **Results page on the phone.** When the run ends the phone shows the main numbers (top-1,
   median and first-run time, parity, memory) and the test inputs as small pictures with the
   model's answer: green when right, red (true class in brackets) when wrong. Left/right pages
@@ -18,15 +32,14 @@
 * **CIFAR-10 example** (`examples/cifar10_cnn.py`): a small colour-photo CNN (2.8 M multiply-adds,
   77.9% on the CIFAR-10 test set) exported with its class names.
 * **Single big images.** With one input the results page shows it large, with the five most likely
-  classes and their probabilities. `export()` warns above 1.5 MB of heap (a Nokia 6600i has about
-  1.7 MB free) and says how many inputs fit, or that even one does not.
+  classes and their probabilities. `export()` says how many inputs fit, or that even one does not.
 * The results page, the phone's summary, the JSON file and `retrobench report` show the input
   shape and batch size (e.g. `Input 3x32x32, batch 1, 50 x 3 runs`).
 * **Less memory for big inputs.** The phone writes each input straight into the network's input
   buffer instead of copying it in (4 bytes per input value saved, and the copy is no longer timed);
   the export's heap estimate now matches what the phone needs.
-* **Big-input example** (`examples/big_input.py`): one 256 × 256 colour photo, the largest that
-  fits in about 1.5 MB, with a stride-4 first layer; `--sizes 256 288` adds a probe just over the limit.
+* **Big-input example** (`examples/big_input.py`): one 256 × 256 colour photo, with a
+  stride-4 first layer; `--sizes 256 288` adds a bigger one.
 * **Logo.** A pixel-art icon (an old phone with a benchmark chart on its screen) in every jar:
   shown in the phone's app menu and on the start screen. `scripts/make_icon.py` draws it.
 

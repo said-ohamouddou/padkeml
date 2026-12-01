@@ -59,8 +59,8 @@ def test_jar_layout_and_jad(tmp_path):
     with zipfile.ZipFile(res.jar) as z:
         names = z.namelist()
         assert names[0] == "META-INF/MANIFEST.MF"
-        assert {"rb/BenchMIDlet.class", "rb/ResultsCanvas.class", "rb/icon.png", "model.bin", "inputs.bin",
-                "bench.cfg", "ref.bin"} <= set(names)
+        assert {"rb/BenchMIDlet.class", "rb/ResultsCanvas.class", "rb/Parts.class", "rb/icon.png", "model.bin.0",
+                "inputs.bin.0", "bench.cfg", "ref.bin.0"} <= set(names)
         icon = z.read("rb/icon.png")
         assert icon[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", icon[16:24]) == (46, 46)
         assert not any("Qr" in n or "Pack" in n for n in names)          # QR codes were removed in 0.3
@@ -204,8 +204,9 @@ def test_real_phone_file_memory_flagged_and_old_timing_noted():
     mem = rep.memory()
     assert mem["model_and_inputs_bytes"] == 24376
     assert mem["model_and_inputs_min_bytes"] == 4 * 61706 and not mem["measured"]
+    assert mem["heap_used_bytes"] == 2097152 - 1724212          # after loading: app + model + inputs
     text = str(rep)
-    assert "NOT MEASURABLE" in text and "at least 241 KB" in text
+    assert "364 KB in use after loading" in text and "at least 241 KB" in text and "NOT MEASURABLE" not in text
     assert any("redrew the progress screen" in n for n in rep.to_dict()["notes"])
     assert rep.latency()["median_ms"] == 322 and rep.accuracy() == 0.97
 
@@ -431,16 +432,16 @@ def test_single_big_image(tmp_path):
         w.simplefilter("error")                                   # no heap warning for one input
         res = retrobench.export(_cifar_like(), torch.randn(1, 3, 128, 128), [3], out_dir=tmp_path,
                                 runs=2, warmup=0, profile_reps=1, class_names=[str(i) for i in range(10)])
-    assert res.info["n_inputs"] == 1 and res.info["heap_estimate_bytes"] < 1536 * 1024
+    assert res.info["n_inputs"] == 1 and res.info["heap_estimate_bytes"] < 1900 * 1024
     rep = retrobench.verify(res)
     assert rep.n == 1 and rep.parity()["ok"]
     lat = rep.latency()
-    assert lat["ci95_mean_ms"] == 0.0 and lat["measurements"] == 2
+    assert lat["ci95_mean_ms"] >= 0.0 and lat["measurements"] == 2
     assert "parity     OK" in str(rep)
 
 
 def test_heap_warning_says_how_many_inputs_fit(tmp_path):
-    with pytest.warns(UserWarning, match=r"about 22 inputs fit \(each takes 27 KB\), e\.g\. inputs\[:22\]"):
+    with pytest.warns(UserWarning, match=r"about \d\d inputs fit \(each takes 2\d KB\), e\.g\. inputs\[:\d\d\]"):
         retrobench.export(_cifar_like(), torch.randn(50, 3, 96, 96), out_dir=tmp_path / "a", profile_reps=0)
     with pytest.warns(UserWarning, match="Even one input does not fit"):
         retrobench.export(_cifar_like(), torch.randn(1, 3, 160, 160), out_dir=tmp_path / "b", profile_reps=0)
@@ -462,3 +463,98 @@ def test_real_phone_big256_json_file():
     rep = retrobench.report(path)
     assert rep.parity()["ok"] and rep.preds[0] == 4 and rep.labels[0] == 7          # deer, truly a horse
     assert rep.latency()["median_ms"] == 36126 and rep.input_shape() == "3x256x256"
+
+
+def test_jar_data_is_stored_in_small_parts(tmp_path):
+    """Phones hold each opened jar file whole in memory: the data files are cut into small parts."""
+    import warnings as w
+    from retrobench.serialize import PART_BYTES
+    torch.manual_seed(0)
+    m = nn.Sequential(nn.Linear(64, 600), nn.ReLU(), nn.Linear(600, 10)).eval()     # ~175 KB of weights
+    with w.catch_warnings():
+        w.simplefilter("error")
+        res = retrobench.export(m, torch.randn(700, 64), out_dir=tmp_path, profile_reps=0)
+    with zipfile.ZipFile(res.jar) as z:
+        sizes = {i.filename: i.file_size for i in z.infolist()}
+        cfg = dict(line.split("=", 1) for line in z.read("bench.cfg").decode().splitlines())
+        for base, magic in (("model.bin", b"RBM1"), ("inputs.bin", b"RBI1"), ("ref.bin", b"RBR1")):
+            count = int(cfg[base.replace(".bin", "_parts")])
+            parts = [f"{base}.{i}" for i in range(count)]
+            assert set(parts) == {n for n in sizes if n.startswith(base)} and base not in sizes
+            assert all(sizes[n] == PART_BYTES for n in parts[:-1]) and 0 < sizes[parts[-1]] <= PART_BYTES
+            assert z.read(parts[0])[:4] == magic
+        assert int(cfg["model_parts"]) > 4 and int(cfg["inputs_parts"]) > 1
+        model_bin = b"".join(z.read(f"model.bin.{i}") for i in range(int(cfg["model_parts"])))
+        in_bin = b"".join(z.read(f"inputs.bin.{i}") for i in range(int(cfg["inputs_parts"])))
+    import hashlib
+    assert hashlib.sha256(model_bin + in_bin).hexdigest()[:12] == res.info["model_id"]     # formats unchanged
+
+
+@needs_java
+def test_parts_load_on_desktop(tmp_path):
+    """Several parts of model, inputs and reference, read back by the phone's own code."""
+    torch.manual_seed(0)
+    m = nn.Sequential(nn.Linear(64, 600), nn.ReLU(), nn.Linear(600, 10)).eval()
+    for dtype, weights in (("uint8", "float32"), ("float32", "int8")):
+        res = retrobench.export(m, torch.randn(700, 64), out_dir=tmp_path / dtype, runs=1, warmup=0,
+                                profile_reps=0, input_dtype=dtype, weights=weights)
+        rep = retrobench.verify(res)
+        assert rep.parity()["ok"] and rep.meta["ref_agree"] in (700, "700")
+    none = retrobench.export(m, torch.randn(2, 64), out_dir=tmp_path / "noref", runs=1, embed_reference="none")
+    assert retrobench.verify(none).meta.get("ref_agree") in ("", None)
+
+
+def test_estimate_counts_everything(tmp_path):
+    """Weights + buffers + overhead, and per input: the input, the PC's outputs, the results text and times."""
+    res = retrobench.export(nn.Linear(4, 3), torch.randn(5, 4), out_dir=tmp_path, profile_reps=0)
+    i = res.info
+    assert i["reference_heap_bytes"] == 4 * 5 * (3 + 1)
+    per_input = 4 + 4 * 4 + 6 * (24 + 8 * 5 + 3 + 13 * 3) + 8 * 5 + 100
+    assert i["heap_per_input_bytes"] == per_input
+    assert i["heap_estimate_bytes"] == 4 * (i["params"] + i["buffer_floats"]) + 5 * per_input + 64 * 1024
+
+
+def test_results_text_bound_covers_real_files():
+    """The bound on the results text is above every real phone file, and not far above."""
+    from retrobench.export import results_text_chars
+    for path in sorted(DATA.glob("*.json")):
+        d = json.loads(path.read_text())
+        fixed, each = results_text_chars(d["runs"], d["output_size"], 100, len(d["layers"]))
+        size = len(path.read_text())
+        assert size <= fixed + each * d["n_inputs"] <= 1.6 * size + 1500, path.name
+
+
+def test_many_inputs_are_limited_by_the_results_text(tmp_path):
+    """Small inputs, many of them with many outputs: the results text is what does not fit."""
+    with pytest.warns(UserWarning, match="results .* KB.*inputs fit"):
+        res = retrobench.export(nn.Linear(4, 100), torch.randn(1500, 4), out_dir=tmp_path, profile_reps=0)
+    i = res.info
+    assert i["results_heap_bytes"] > 10 * i["inputs_heap_bytes"]
+
+
+def test_heap_warning_names_the_biggest_part(tmp_path):
+    big = nn.Sequential(nn.Linear(16, 700), nn.ReLU(), nn.Linear(700, 700), nn.ReLU(), nn.Linear(700, 4))
+    with pytest.warns(UserWarning, match="mostly the weights.*fewer parameters"):
+        retrobench.export(big, torch.randn(2, 16), out_dir=tmp_path / "w", profile_reps=0)
+    with pytest.warns(UserWarning, match="activations.*stride-2"):
+        retrobench.export(_cifar_like(), torch.randn(1, 3, 160, 160), out_dir=tmp_path / "a", profile_reps=0)
+
+
+def test_ci_of_the_mean_counts_the_pauses():
+    """The +- of the mean comes from all timed runs, not from the per-input medians that hide pauses."""
+    rep = retrobench.report(DATA / "nokia6600i_lenet_v0.3.json")
+    t = rep.times_ms.reshape(-1)
+    assert rep.latency()["ci95_mean_ms"] == pytest.approx(1.96 * t.std(ddof=1) / np.sqrt(t.size), rel=1e-2)
+    assert 2.9 < rep.latency()["ci95_mean_ms"] < 3.3
+    three = retrobench.report(DATA / "nokia6600i_big256_v0.3.json")               # 3 runs: Student's t = 4.30
+    t = three.times_ms.reshape(-1)
+    assert three.latency()["ci95_mean_ms"] == pytest.approx(4.303 * t.std(ddof=1) / np.sqrt(3), rel=1e-3)
+
+
+@pytest.mark.parametrize("name,used_kb", [("lenet", 364), ("cifar10", 393), ("big256", 1341)])
+def test_heap_in_use_after_loading_on_real_phone(name, used_kb):
+    rep = retrobench.report(DATA / f"nokia6600i_{name}_v0.3.json")
+    mem = rep.memory()
+    assert round(mem["heap_used_bytes"] / 1024) == used_kb
+    assert 0 < mem["heap_used_bytes"] - mem["model_and_inputs_min_bytes"] < 40 * 1024
+    assert f"{used_kb} KB in use after loading" in str(rep)

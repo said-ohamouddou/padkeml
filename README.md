@@ -106,9 +106,9 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
 
 | Script | Data | Model | Jar | Accuracy | On a Nokia 6600i |
 |---|---|---|---|---|---|
-| `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 281 KB | 97% on the 100 digits | measured: 317 ms per digit |
-| `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 294 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
-| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, the biggest colour input that fits in about 1.5 MB | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 218 KB | 58.5% on the enlarged test set | measured: 36.1 s per image (1.13 MMAC/s), same answer as PyTorch, parity 4.3e-7 (288 × 288: a probe just over the limit) |
+| `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 279 KB | 97% on the 100 digits | measured: 317 ms per digit |
+| `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 298 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
+| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 36.1 s per image (1.13 MMAC/s), same answer as PyTorch, parity 4.3e-7 (288 × 288: about 1.7 MB estimated, not run yet) |
 
 <img src="docs/screenshots/results-page-cifar10.png" width="240" align="right"
      alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
@@ -138,12 +138,12 @@ is about 3% higher.
 
 | Field | Meaning |
 |---|---|
-| latency | wall-clock ms per input (`System.currentTimeMillis`), `runs` times per input after `warmup` untimed runs; median, mean ± 95% CI, min, p90, max, throughput |
+| latency | wall-clock ms per input (`System.currentTimeMillis`), `runs` times per input after `warmup` untimed runs; median, mean ± 95% CI (from all timed runs, pauses included; within this one benchmark run, repeats can differ by about 1%), min, p90, max, throughput |
 | first run / load | the very first (cold) inference; time to load the model from the jar |
 | accuracy | top-1 (and top-5 when there are more than 5 classes) of the phone's predictions; PyTorch's accuracy on the same inputs for comparison |
 | parity | max \|phone − reference\| / max \|reference\|, where the reference is the exported model run in float64 on the PC; OK below 1e-3. Checked on the phone itself (`embed_reference`) and again on the PC when the full outputs are available |
 | per-layer | each operation repeated `profile_reps` times on input 0; ms per run, share of total, MMAC/s |
-| memory | Java heap size and the heap taken by the model + inputs. Some phones (Series 40) report heap figures that can't be right; then the report says so and shows the least the model needs and the export's estimate |
+| memory | Java heap size and the heap taken by the model + inputs. When the heap growth is too low to be the model's, the report shows the heap in use after loading instead (model + inputs + about 25–30 KB of app on a Nokia 6600i); if even that is too low to be right, it says so |
 | device | `microedition.platform`, configuration, profiles |
 
 **For good measurements:** phone clocks often tick in 1–16 ms steps, so small models need more
@@ -185,32 +185,97 @@ one tensor.
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
 
+## Choosing the image size and the number of inputs
+
+The phone always runs **one input at a time** (batch size 1). What you choose is the image size
+`H × W` and the number of test inputs `N`. The image size decides how much memory **one run** needs;
+`N` only adds the stored inputs and the results. Choose the image size first, then `N`.
+
+**1. Find the memory budget.** The default, 1900 KB, is what `export()` warns above and suits a
+phone with a 2 MB heap: a Nokia 6600i finished a run estimated at 1,972 KB. For another phone, run any
+small benchmark on it, look at `heap_total` in the results file and leave about 150 KB of it for the
+results page. Where the heap grows while the app runs, `heap_total` is too low: treat it as a safe
+minimum and try bigger models.
+
+**2. Find the largest image.** The memory needed, in bytes (default `input_dtype="uint8"`), is
+
+```text
+memory = 4 x parameters + 4 x activation floats + 64 KB        (weights, network buffers, app and loading)
+       + N x ( C x H x W                                       (one stored input)
+             + 4 x (outputs + 1)                               (the PC's outputs)
+             + 6 x (27 + 8 x runs + 13 x outputs)              (results text, for up to max_outputs outputs)
+             + 8 x runs + 100 )                                (times and answers)
+```
+
+Use `4 x N x C x H x W` for `input_dtype="float32"`. `weights="int8"` makes the jar smaller but not the
+memory: weights are float32 in the phone's memory. In a fully convolutional model the buffers grow with `H x W`, so
+doubling the side takes 4 times the buffers and 4 times the computing time. You need not work the
+buffers out by hand: let `export()` do it. Untrained weights are fine, as memory does not depend on
+their values. The model must accept different sizes (e.g. `AdaptiveAvgPool2d` before the last layer).
+
+```python
+import tempfile, warnings
+import torch, retrobench
+
+BUDGET = 1900 * 1024        # bytes of Java heap you can use
+SPEED = 1.3e6               # multiply-adds per second (1.3e6: Nokia 6600i; yours is in the report)
+warnings.simplefilter("ignore")
+
+for size in (32, 64, 96, 128, 144, 160):
+    with tempfile.TemporaryDirectory() as d:
+        info = retrobench.export(model, torch.rand(1, 3, size, size), out_dir=d).info
+    per_input = info["heap_per_input_bytes"]
+    n_max = max(0, (BUDGET - (info["heap_estimate_bytes"] - per_input)) // per_input)
+    print(f"{size}x{size}: {info['heap_estimate_bytes'] / 1024:.0f} KB for one input, "
+          f"memory allows N <= {n_max}, {info['macs'] / SPEED:.1f} s per run")
+```
+
+For the CIFAR-10 network of `examples/cifar10_cnn.py` (with an adaptive pooling layer) this gives:
+
+| Input | 1 input | Memory allows N ≤ | 50 inputs | Time per image on a Nokia 6600i (estimate, ~1.3 MMAC/s) |
+|---|---|---|---|---|
+| 32×32 | 280 KB | 374 | 493 KB | 2.2 s (measured: 2.1 s) |
+| 64×64 | 529 KB | 103 | 1,183 KB | 8.6 s |
+| 96×96 | 944 KB | 34 | 2,333 KB: does not fit | 19 s |
+| 128×128 | 1,525 KB | 8 | 3,943 KB: does not fit | 35 s |
+| 144×144 | 1,878 KB | 1 | does not fit | 44 s |
+| 160×160 | does not fit | 0 | does not fit | |
+
+`N ≤ 0` means that size does not fit even once. To go bigger, shrink the image early in the model
+(a stride-2 or stride-4 first layer, fewer channels): that is how `examples/big_input.py` fits
+256 × 256 in 1.4 MB.
+
+**3. Choose N.** Use the smallest of these three limits:
+
+| Limit | Rule |
+|---|---|
+| Memory | `n_max` from step 2. With many outputs (100 or more) the results text takes most of it: pass a smaller `max_outputs` (e.g. 10) so only the top 5 are saved |
+| Jar size | about 30 KB + 4 bytes per parameter (1 with `weights="int8"`) + `N x C x H x W`; compression usually makes it smaller. Stay under the phone's limit (Nokia 6600i: 4 MB installs; some older phones: 1 MB or 300 KB) |
+| Time | `(warmup + runs x N + profile_reps + 1) x time per image`. Example: 50 CIFAR-10 photos, `runs=3`, `warmup=1`, `profile_reps=2`: 154 × 2.1 s ≈ 5.4 minutes |
+
+`N = 1` is enough to measure latency: pass `inputs[:1], labels[:1]` and raise `runs`. The phone then
+shows that image large on the results page. Accuracy needs more: with 100 inputs
+one input is one percentage point, so 20–100 is a check that the phone agrees with PyTorch, not a
+measurement of the model's accuracy.
+
+**4. Check it.** Export with the chosen size and `N`; `print(result)` shows the memory, and
+`export()` warns and says how many inputs fit if it is too much. These are estimates: the phone
+decides. If it says *Out of memory*, halve `N` first; if `N` is already 1, use a smaller image.
+
 ## Limits of old phones
 
 * **Memory.** Java heaps were often 1–4 MB. Weights are held as float32 in RAM (also with
-  `weights="int8"`), so roughly ≤ 300k parameters fit on many phones. `export()` prints an
-  estimate.
-* **Jar size.** Many phones refuse jars over 1 MB (some 300 KB). Use `weights="int8"` and
-  fewer inputs.
+  `weights="int8"`): 4 KB for every 1,000 parameters. `export()` prints an estimate of the peak, and
+  warns above 1.9 MB.
+* **Loading.** A Nokia 6600i holds every jar file the app opens whole in the Java heap, so the jar
+  stores its data in 32 KB parts and the app opens one at a time.
+* **Jar size.** The limit depends on the phone. A Nokia 6600i installs a 4 MB jar from its memory card
+  (tested with a padded LeNet jar: same speed); some older phones refuse 1 MB or even 300 KB. Use
+  `weights="int8"` and fewer inputs if yours refuses.
 * **Floating point.** CLDC 1.1 is required (CLDC 1.0 has no floats). Many of these CPUs emulate
   floating point in software, which is itself something worth measuring.
-* **Big images: benchmark a single one.** The phone keeps every embedded input in memory, and
-  the activations grow with the image area. Old phones have about 1.5 MB to spare (a Nokia 6600i
-  has 2 MB, about 1.7 MB free at the start), so with big inputs pass just one:
-  `export(model, inputs[:1], labels[:1], ...)`. The phone then times that one image `runs` times
-  and shows it large on the results page. `export()` warns when the benchmark needs more than
-  1.5 MB and says how many inputs fit. For example, the CIFAR-10 network of
-  `examples/cifar10_cnn.py` (with an adaptive pooling layer for bigger inputs) needs about:
-
-  | Input | 50 inputs | 1 input | Time per image on a Nokia 6600i (estimate, ~1.3 MMAC/s) |
-  |---|---|---|---|
-  | 32×32 | 426 KB | 279 KB | 2.2 s (measured: 2.1 s) |
-  | 64×64 | 1,116 KB | 528 KB | 8.6 s |
-  | 96×96 | 2,266 KB | 943 KB | 19 s |
-  | 128×128 | 3,876 KB | 1,524 KB | 35 s |
-
-  Beyond that even one input does not fit: shrink the image early in the model (a stride-2 first
-  layer, fewer channels) or use a smaller input.
+* **Big images.** Memory grows with the image area: see
+  [Choosing the image size and the number of inputs](#choosing-the-image-size-and-the-number-of-inputs).
 
 ## Tested phones
 
@@ -223,7 +288,7 @@ from 0.2 and 0.3 jars can be compared.
 
 | Phone | Firmware, Java | Status | Median latency | Accuracy, parity | Notes | retrobench | Results file |
 |---|---|---|---|---|---|---|---|
-| Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 317 ms per input (3.1 inputs/s); first run 344 ms, load 130 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | 2 MB heap, but its heap figures can't be measured (see [Limits](#limits-of-old-phones)); convolutions run at about 1.3 MMAC/s; jar 281 KB installs fine | 0.2.0 | [`tests/data/nokia6600i_lenet_v0.2.txt`](tests/data/nokia6600i_lenet_v0.2.txt) |
+| Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 317 ms per input (3.1 inputs/s); first run 344 ms, load 130 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | 2 MB heap, about 364 KB in use after loading; convolutions run at about 1.3 MMAC/s; jar 281 KB installs fine | 0.2.0 | [`tests/data/nokia6600i_lenet_v0.2.txt`](tests/data/nokia6600i_lenet_v0.2.txt) |
 | Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 321 ms per input (3.1 inputs/s); first run 343 ms, load 122 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | same phone with the 0.3 jar (results page, JSON file): within about 1% of the 0.2 run | 0.3.0 | [`tests/data/nokia6600i_lenet_v0.3.json`](tests/data/nokia6600i_lenet_v0.3.json) |
 
 Status: ✅ works · ⚠️ runs with problems (say which in Notes) · ❌ does not run.

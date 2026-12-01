@@ -116,8 +116,11 @@
   ],
   "buffer_floats": 262144,
   "inputs_heap_bytes": 196608,
-  "heap_estimate_bytes": 1409000,
-  "jar_bytes": 223595,
+  "reference_heap_bytes": 44,
+  "results_heap_bytes": 1210,
+  "heap_per_input_bytes": 197862,
+  "heap_estimate_bytes": 1410254,
+  "jar_bytes": 233359,
   "output_size": 10,
   "class_names": [
     "airplane",
