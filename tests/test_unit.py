@@ -558,3 +558,30 @@ def test_heap_in_use_after_loading_on_real_phone(name, used_kb):
     assert round(mem["heap_used_bytes"] / 1024) == used_kb
     assert 0 < mem["heap_used_bytes"] - mem["model_and_inputs_min_bytes"] < 40 * 1024
     assert f"{used_kb} KB in use after loading" in str(rep)
+
+
+@needs_java
+def test_parity_catches_one_wrong_weight(tmp_path):
+    """Parity must fail for a model with a single wrong weight, not only for a badly broken one."""
+    import shutil
+    src = DATA.parent.parent / "examples" / "bench_lenet"
+    for name in ("export.json", "reference.npz"):
+        shutil.copy(src / name, tmp_path)
+    jar = tmp_path / "LeNet.jar"
+    shutil.copy(src / "LeNet.jar", jar)
+    assert retrobench.verify(tmp_path).parity()["ok"]
+    with zipfile.ZipFile(src / "LeNet.jar") as z:
+        files = {n: z.read(n) for n in z.namelist()}
+    count = sum(n.startswith("model.bin.") for n in files)
+    data = bytearray(b"".join(files[f"model.bin.{i}"] for i in range(count)))
+    pos = int(len(data) * 0.3) // 4 * 4
+    while not 1e-3 < abs(struct.unpack(">f", data[pos:pos + 4])[0]) < 2:
+        pos += 1
+    data[pos:pos + 4] = struct.pack(">f", struct.unpack(">f", data[pos:pos + 4])[0] * 1.5)
+    files.update(serialize.split_parts("model.bin", bytes(data)))
+    with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, b in files.items():
+            z.writestr(n, b)
+    bad = retrobench.verify(tmp_path)
+    assert not bad.parity()["ok"] and "MISMATCH" in str(bad)
+    assert 1e-5 < bad.parity()["max_rel_diff"] < 1e-3                        # small, but far above rounding

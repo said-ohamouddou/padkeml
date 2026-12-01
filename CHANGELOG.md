@@ -15,6 +15,8 @@
   loading. This works for existing results files: it was "NOT MEASURABLE" before.
 * **Report: the ± of the mean was too small.** It came from the per-input medians, which hide the
   phone's pauses (LeNet on a Nokia 6600i: ± 0.2 ms, now ± 3.1 ms). Medians are unchanged.
+* **Parity limit 1e-5** (was 1e-3): a single wrong weight in LeNet gave 7e-4 and passed. Correct runs on a
+  Nokia 6600i give about 1e-6 or less.
 * README: how to choose the image size and the number of inputs.
 * **Results page on the phone.** When the run ends the phone shows the main numbers (top-1,
   median and first-run time, parity, memory) and the test inputs as small pictures with the

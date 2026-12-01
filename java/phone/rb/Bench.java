@@ -376,7 +376,7 @@ public final class Bench {
         if (refAgree < 0) return "No PC reference in this jar";
         String line = "Same top-1 as PC: " + refAgree + "/" + n;
         if (refMaxRel == refMaxRel) {
-            line += ", max diff " + refMaxRel + (refMaxRel <= 1e-3f ? " OK" : " CHECK");
+            line += ", max diff " + refMaxRel + (refMaxRel <= 1e-5f ? " OK" : " CHECK");
         }
         return line;
     }

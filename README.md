@@ -108,7 +108,7 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
 |---|---|---|---|---|---|
 | `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 279 KB | 97% on the 100 digits | measured: 317 ms per digit |
 | `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 298 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
-| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 36.1 s per image (1.13 MMAC/s), same answer as PyTorch, parity 4.3e-7 (288 × 288: about 1.7 MB estimated, not run yet) |
+| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 34.8 s per image (36.1 s in an earlier run), same answer as PyTorch, parity 4.3e-7; 288 × 288: 41.3 s, 1,636 KB for model + inputs, parity 2.3e-7 |
 
 <img src="docs/screenshots/results-page-cifar10.png" width="240" align="right"
      alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
@@ -118,12 +118,13 @@ export it, and check the jar on the PC with `retrobench verify`. Both download t
 `examples/data/` the first time; pass `--data <folder>` to use a copy you already have. The
 CIFAR-10 example passes `class_names`, so the phone's results page shows "cat", "ship" and so on
 (right). Phone results: `tests/data/nokia6600i_lenet_v0.3.json` and
-`tests/data/nokia6600i_cifar10_v0.3.json` and `tests/data/nokia6600i_big256_v0.3.json`.
+`tests/data/nokia6600i_cifar10_v0.3.json`, `tests/data/nokia6600i_big256_v0.3.json`, `tests/data/nokia6600i_big256_parts.json` and `tests/data/nokia6600i_big288_parts.json`.
 
-**Speed drops with big activations.** On the Nokia 6600i, LeNet and CIFAR-10 (activations up to
-80 KB) run at 1.30–1.33 million multiply-adds per second; Big256 (1 MB of activations) at 1.13,
-about 15% slower per multiply-add, in every convolution. A likely reason is the phone's small CPU
-cache, which 1 MB arrays don't fit in; these runs alone can't prove it.
+**Speed differs between models.** On the Nokia 6600i, LeNet and CIFAR-10 (activations up to 80 KB) run
+at 1.30–1.33 million multiply-adds per second, Big288 (1.3 MB of activations) at 1.25 and Big256 (1 MB)
+at 1.13 and 1.18 in two runs. Bigger activations alone do not explain this: Big288 is faster than
+Big256. The cause is not known (256 × 256 makes power-of-two feature maps, which can be unlucky for a
+small CPU cache, but this is untested). Don't predict a time from multiply-adds to better than about 10–15%.
 
 **Pauses on the Nokia 6600i.** Some timed runs take 0.3–0.8 s longer than the rest, usually 10–11 s
 apart: 21 of 150 runs for CIFAR-10, 5 of 500 for LeNet (mostly in the first minute). They do not
@@ -141,7 +142,7 @@ is about 3% higher.
 | latency | wall-clock ms per input (`System.currentTimeMillis`), `runs` times per input after `warmup` untimed runs; median, mean ± 95% CI (from all timed runs, pauses included; within this one benchmark run, repeats can differ by about 1%), min, p90, max, throughput |
 | first run / load | the very first (cold) inference; time to load the model from the jar |
 | accuracy | top-1 (and top-5 when there are more than 5 classes) of the phone's predictions; PyTorch's accuracy on the same inputs for comparison |
-| parity | max \|phone − reference\| / max \|reference\|, where the reference is the exported model run in float64 on the PC; OK below 1e-3. Checked on the phone itself (`embed_reference`) and again on the PC when the full outputs are available |
+| parity | max \|phone − reference\| / max \|reference\|, where the reference is the exported model run in float64 on the PC; OK up to 1e-5 (a correct phone gives about 1e-6 or less). Checked on the phone itself (`embed_reference`) and again on the PC when the full outputs are available |
 | per-layer | each operation repeated `profile_reps` times on input 0; ms per run, share of total, MMAC/s |
 | memory | Java heap size and the heap taken by the model + inputs. When the heap growth is too low to be the model's, the report shows the heap in use after loading instead (model + inputs + about 25–30 KB of app on a Nokia 6600i); if even that is too low to be right, it says so |
 | device | `microedition.platform`, configuration, profiles |

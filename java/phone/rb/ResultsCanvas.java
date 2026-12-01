@@ -321,7 +321,7 @@ final class ResultsCanvas extends Canvas implements CommandListener {
     private String parity() {
         if (bench.refAgree < 0) return "No PC reference in the jar";
         if (bench.refMaxRel == bench.refMaxRel) {
-            return "Parity " + (bench.refMaxRel <= 1e-3f ? "OK" : "CHECK") + ", max diff " + sci(bench.refMaxRel);
+            return "Parity " + (bench.refMaxRel <= 1e-5f ? "OK" : "CHECK") + ", max diff " + sci(bench.refMaxRel);
         }
         return "Same top-1 as PC " + bench.refAgree + "/" + bench.n;
     }

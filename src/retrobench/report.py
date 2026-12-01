@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-PARITY_TOLERANCE = 1e-3   # max |phone - reference| / max |reference|
+PARITY_TOLERANCE = 1e-5   # max |phone - reference| / max |reference|
 
 
 class ResultsFormatError(Exception):
