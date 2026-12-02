@@ -10,9 +10,13 @@ is reported too. The jar holds real test photos: with one photo, the same one fo
 fixed seed from the test photos whose short side is at least MIN_SIDE (so no jar enlarges it).
 
 Training takes random crops of `size` from photos resized to size * 9/8 (one crop offset and one flip per
-batch); testing and the jar use the photo resized to `size` and centre-cropped. The stride-4 network sees
-40 x 40 pixels per feature, so on bigger photos it sees a smaller part of the animal: in jars 01-06 and 14,
-accuracy falls as the size grows. Those jars measure time and memory against size.
+batch); testing and the jar use the photo resized to `size` and centre-cropped. Two experiments:
+
+* Image size (01-06, and 14 for the memory limit): one network, the stride-4 net, from 96 to 320 pixels.
+  It sees 40 x 40 pixels per feature, so on bigger photos it sees a smaller part of the animal and the
+  accuracy falls as the size grows: these jars measure time and memory against size.
+* Architecture (08, 22-25): five networks at the same size, 88 x 88, the largest at which all of them
+  fit a 2 MB Java heap (ResNet-8 needs about 1.8 MB there).
 """
 
 import argparse
@@ -97,11 +101,11 @@ def mobilenet_v1():
 JARS = {f"{n:02d}_pets_s4_{s}": (lambda: stride_net(4), s, 1)
         for n, s in ((1, 96), (2, 128), (3, 192), (4, 256), (5, 288), (6, 304), (14, 320))}
 JARS.update({
-    "07_pets_cnn3_144": (cnn3, 144, 1),
     "08_pets_res8_88": (ResNet8, 88, 1),
-    "09_pets_mbv1_176": (mobilenet_v1, 176, 1),
-    "10_pets_s8_328": (stride8_net, 328, 1),
-    "13_pets_mbv1_96": (mobilenet_v1, 96, 20),
+    "22_pets_s4_88": (lambda: stride_net(4), 88, 1),
+    "23_pets_cnn3_88": (cnn3, 88, 1),
+    "24_pets_mbv1_88": (mobilenet_v1, 88, 1),
+    "25_pets_s8_88": (stride8_net, 88, 1),
 })
 assert all(size <= MIN_SIDE for _, size, _ in JARS.values()), "a jar bigger than MIN_SIDE would enlarge its photos"
 
