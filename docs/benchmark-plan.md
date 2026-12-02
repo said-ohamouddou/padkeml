@@ -29,3 +29,20 @@ are not interpreted. Accuracy is PyTorch's on the full test set; the phone's few
 Diagnostic jars (`Pad*`, `W*`, `Big*`, `00_blind_*`) are not part of the results.
 
 Image sizes, memory and times are estimates except where a phone file confirms them.
+
+## Notes for the write-up
+
+- **Making the jars:** `benchmarks/pets.py`, `benchmarks/mnist.py`, `benchmarks/kws.py`. Each refuses to train
+  again over saved weights (GPU training is not bit-reproducible); `--export-only` makes the same jar from the
+  weights. Each jar's `train.json` records the recipe, the test inputs in the jar (indices, files), the
+  accuracies, the git commit and the scripts' checksums.
+- **Accuracy** is PyTorch's on the whole test split, with float inputs. The phone gets uint8 inputs; parity is
+  checked against the model run on those uint8 inputs. For Speech Commands, uint8 features change the test
+  accuracy from 94.78% to 94.68%.
+- **Speech Commands is not MLPerf Tiny's test set:** the 12 classes are the same, but unknown and silence clips
+  (about 10% each) are chosen here, test silence comes only from `white_noise.wav` (100% right), and the features
+  use 40 ms windows. Accuracy without silence: 94.20%. Don't compare with MLPerf Tiny numbers one to one.
+- **Pets ladder (jars 01-06):** the stride-4 network sees 40 x 40 pixels per feature, so accuracy falls as the
+  photo grows (84.2% at 96 px to 80.2% at 304 px). These jars measure time and memory against size. Training uses
+  crops from photos resized to 9/8 of the size; testing uses the photo resized to the size.
+- **Pets classes are unbalanced** (68% dogs): report the balanced accuracy too.
