@@ -102,6 +102,48 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    Results files from older jars (`rb_<name>_<number>.txt`, retrobench 0.1–0.2) still work.
    The file format is in [`docs/results-format.md`](docs/results-format.md).
 
+## Try it: the camera and photos
+
+With `photo=`, an image model's jar can do more than measure: after the benchmark has saved its
+results, the main menu offers **Try it: camera** and **Try it: load photo**. The phone takes a small snapshot (or opens
+a photo from the memory card), turns it into the model's input, runs the model and shows the three
+most likely classes, a picture of what the model saw, and how long each step took.
+
+```python
+result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=["cat", "dog"],
+                           photo=dict(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]))
+```
+
+* **Preparing a picture.** The centre of the picture, cut to the input's shape, is shrunk (or
+  enlarged) by averaging, then normalised: `(pixel / 255 - mean) / std` per channel, grey for one
+  channel. `retrobench.prepare_photo(image, input_shape, mean, std)` does exactly the same on the PC
+  (the tests check that both give identical inputs), so you can measure your model's accuracy on
+  photos prepared the phone's way before you go to the phone.
+* **Memory.** A decoded picture takes 4 bytes per pixel of Java heap, next to the model. The phone
+  checks the free memory before taking a snapshot or opening a photo, and says when a picture does
+  not fit (and what size would) instead of crashing. The snapshot is the smallest of 160x120,
+  320x240 and 640x480 that covers the input, or a smaller one if memory is short. The benchmark's
+  test inputs are freed when Try it starts, so the results page then shows no pictures.
+* **Big photos.** A photo that does not fit whole (a 5-megapixel photo would need 20 MB) is still
+  used: if the small thumbnail that cameras store inside the photo (EXIF, usually 160x120) covers the
+  input, that is used at once; otherwise retrobench's own JPEG decoder reads the photo at 1/2, 1/4 or
+  1/8 of its size while decoding it, holding only one row of 8x8 blocks at a time (the smallest size
+  that still covers the input, smaller if memory is short). The answer screen and the log say which
+  was used. The decoder reads baseline JPEGs, which is what cameras write; for a progressive JPEG the
+  thumbnail is used, or the phone asks for a smaller copy. Big PNGs must be made smaller first.
+  `prepare_photo` matches the phone exactly for pictures it opens whole; a photo shrunk by the
+  decoder differs by a few levels of 255 (the decoder is tested against libjpeg).
+* **Speed** on a Nokia 6600i: the snapshot itself takes 5-8 s; from Snap to the answer, 10.6 s with a
+  96x96 stride-4 Pets model, 48 s at 304x304, 78 s with ResNet-8 at 88x88.
+* **A log of every try.** Each answer (or failure) is saved next to the results as
+  `rb_<name>_try_<n>.json`: the answer and its probabilities, the picture size, the time for the
+  picture, preparing it and the model, the free memory, and every step (camera locator, snapshot
+  format). Plain JSON (`"format": "retrobench-tryit"`); `retrobench report` is for the benchmark file.
+* **Phones.** The camera needs JSR-135 (MMAPI) and the photos JSR-75; phones without them still run
+  the benchmark, without Try it. Newer Nokia Series 40 phones take snapshots only through
+  `capture://image`, others through `capture://video`: the phone tries both. Unsigned apps make the
+  phone ask before using the camera or reading files: answer yes.
+
 ## Examples
 
 | Script | Data | Model | Jar | Accuracy | On a Nokia 6600i |
@@ -185,6 +227,7 @@ one tensor.
 | `embed_reference` | `"auto"` | PC outputs in the jar for the on-phone check: `"full"`, `"top1"` (agreement only), `"none"`; auto = full when N × classes ≤ 20000 |
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
+| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see below |
 
 ## Choosing the image size and the number of inputs
 

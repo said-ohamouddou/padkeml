@@ -18,6 +18,7 @@ from ._version import __version__
 from .convert import UnsupportedModelError, convert, macs
 from .graph import ACT_NAMES
 from .jarfile import build_jad, build_jar, midlet_name
+from .photo import photo_settings
 from .reference import run_graph
 
 # Typical limits of mid-2000s Java ME phones (they vary a lot by model).
@@ -97,7 +98,7 @@ def _to_numpy(x, what):
 def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | None = None,
            runs: int = 5, warmup: int = 1, profile_reps: int = 5, weights: str = "float32",
            input_dtype: str = "uint8", max_outputs: int = 100, embed_reference: str = "auto",
-           check_tolerance: float = 1e-3, class_names=None) -> ExportResult:
+           check_tolerance: float = 1e-3, class_names=None, photo=None) -> ExportResult:
     """Exports `model` and a small batch of `inputs` into a benchmark jar for Java ME phones.
 
     Args:
@@ -117,6 +118,11 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         check_tolerance: maximum relative difference allowed between the exported graph and PyTorch.
         class_names: optional list with one name per output, shown on the phone's results page
             instead of class numbers (e.g. CIFAR-10's "cat", "dog", ...).
+        photo: dict(mean=[...], std=[...]) for image models: after the benchmark, the phone offers
+            "Try it" (classify a camera snapshot or a photo from its memory card). Photos become
+            inputs as (pixel / 255 - mean) / std per channel, as torchvision's Normalize, after a
+            centre crop to the input's shape (retrobench.prepare_photo does exactly the same on
+            the PC). Use the mean and std the model was trained with.
     """
     if embed_reference not in ("auto", "full", "top1", "none"):
         raise ValueError("embed_reference must be 'auto', 'full', 'top1' or 'none'")
@@ -133,6 +139,8 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         y = _to_numpy(labels, "labels").astype(np.int64).reshape(-1)
         if y.shape[0] != n:
             raise ValueError(f"{n} inputs but {y.shape[0]} labels")
+
+    photo = photo_settings(photo, x.shape[1:])
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -181,6 +189,9 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "input_shape": ",".join(str(int(d)) for d in x.shape[1:]),
         "model_parts": len(parts["model.bin"]), "inputs_parts": len(parts["inputs.bin"]),
         "ref_parts": len(parts.get("ref.bin", ())),
+        # float32 values written exactly, so the phone parses the same numbers prepare_photo uses
+        **({"photo_mean": ",".join(repr(float(np.float32(v))) for v in photo["mean"]),
+            "photo_std": ",".join(repr(float(np.float32(v))) for v in photo["std"])} if photo else {}),
     })
 
     jar = out_dir / f"{name.replace(' ', '_')}.jar"
@@ -253,7 +264,7 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "inputs_heap_bytes": inputs_heap, "reference_heap_bytes": n * ref_per_input,
         "results_heap_bytes": n * results_per_input, "heap_per_input_bytes": heap_per_input,
         "heap_estimate_bytes": heap, "jar_bytes": jar_size,
-        "output_size": out_size, "class_names": class_names,
+        "output_size": out_size, "class_names": class_names, "photo": photo,
         "conversion_rel_diff": rel,
         "torch_accuracy": acc(torch_out),
         "export_accuracy": acc(ir_out),

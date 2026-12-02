@@ -41,11 +41,14 @@ def provenance() -> dict:
             "torch": torch.__version__, "torchvision": torchvision.__version__, "python": platform.python_version()}
 
 
-def export_and_record(model, x, y, out: Path, name: str, class_names, record: dict):
-    """Exports the jar with SETTINGS, checks it on the PC (if Java is installed) and writes train.json."""
-    res = retrobench.export(model.cpu().eval(), x, y, out_dir=out, name=name, class_names=class_names, **SETTINGS)
+def export_and_record(model, x, y, out: Path, name: str, class_names, record: dict, photo=None):
+    """Exports the jar with SETTINGS, checks it on the PC (if Java is installed) and writes train.json.
+    photo: dict(mean, std) of the training normalisation, for the phone's "Try it" (image jars only)."""
+    res = retrobench.export(model.cpu().eval(), x, y, out_dir=out, name=name, class_names=class_names, photo=photo,
+                            **SETTINGS)
     print(res)
-    record = dict(record, jar=name, model_id=res.info["model_id"], settings=SETTINGS, provenance=provenance())
+    record = dict(record, jar=name, model_id=res.info["model_id"], settings=SETTINGS, photo=photo,
+                  provenance=provenance())
     (out / "train.json").write_text(json.dumps(record, indent=2))
     try:
         print(retrobench.verify(res))

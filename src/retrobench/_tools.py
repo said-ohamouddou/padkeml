@@ -3,7 +3,7 @@
 None of these are bundled with retrobench: they are fetched from Maven Central on first use.
 
 * MicroEmulator (LGPL-2.1+ or Apache-2.0) and its JSR-75 extension: the optional emulator.
-* CLDC / MIDP / JSR-75 API jars (from MicroEmulator) and ProGuard (GPL-2.0, run as a separate
+* CLDC / MIDP / JSR-75 / JSR-135 (camera) API jars (from MicroEmulator) and ProGuard (GPL-2.0, run as a separate
   program) are only used by ``scripts/build_runtime.py`` when developing retrobench itself.
 """
 
@@ -24,6 +24,8 @@ JARS = {
                       "dbd5f3eb8365d3e839d6a203149e0e3776fc1a0585e16ac1fc23f76c9fcae1c6"),
     "microemu-jsr-75": ("org/microemu/microemu-jsr-75/2.0.4/microemu-jsr-75-2.0.4.jar",
                         "d4372cf344ee03f0261ae58bd3d2becb4aed98272bca7c6bb98749efd11b4601"),
+    "microemu-jsr-135": ("org/microemu/microemu-jsr-135/2.0.4/microemu-jsr-135-2.0.4.jar",
+                         "9de8726d16d559da98bd36b30e83c992ced946200e80d93a9f4c61f71ceda6af"),
     "cldcapi11": ("org/microemu/cldcapi11/2.0.4/cldcapi11-2.0.4.jar",
                   "f86f41bfb4097e4bd9cdfeca528960f6977cbda0f5785342adef9909a6a3baef"),
     "midpapi20": ("org/microemu/midpapi20/2.0.4/midpapi20-2.0.4.jar",

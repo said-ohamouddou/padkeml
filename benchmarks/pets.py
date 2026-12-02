@@ -213,7 +213,8 @@ def finish(model, name, size, count, out, epochs):
         dataset="Oxford-IIIT Pet (cat/dog), torchvision OxfordIIITPet binary-category (0 = cat, 1 = dog)",
         size=size, epochs=epochs, recipe=RECIPE, test_photos=len(yte), test_accuracy=acc,
         balanced_accuracy=sum(per_class) / 2, cat_accuracy=per_class[0], dog_accuracy=per_class[1],
-        dog_share=(yte == 1).float().mean().item(), test_photo_indices=idx, test_photo_labels=y.tolist()))
+        dog_share=(yte == 1).float().mean().item(), test_photo_indices=idx, test_photo_labels=y.tolist()),
+        photo=dict(mean=list(MEAN), std=list(STD)))
 
 
 if __name__ == "__main__":

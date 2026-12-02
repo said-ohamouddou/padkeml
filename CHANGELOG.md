@@ -2,6 +2,15 @@
 
 ## 0.3.0 (unreleased)
 
+* **Try it: the camera and photos.** `export(..., photo=dict(mean=..., std=...))` lets an image model's
+  jar classify a camera snapshot or a photo from the memory card after the benchmark, showing the top
+  classes, what the model saw and how long it took. Memory is checked before every picture. The phone's
+  preparation is reproduced exactly by the new `retrobench.prepare_photo`. Camera and file code is
+  loaded only when used, so phones without JSR-135 or JSR-75 still run the benchmark. Tested on a
+  Nokia 6600i (`capture://image`, `encoding=image/jpeg`): 10.6 s from Snap to the answer with a 96x96 model.
+  Photos too big to open whole (camera photos of several megapixels) are read from their EXIF thumbnail,
+  or by retrobench's own JPEG decoder at 1/2, 1/4 or 1/8 size (`java/phone/rb/Jpeg.java`), which holds
+  one row of blocks at a time. Each try is saved as `rb_<name>_try_<n>.json`.
 * **Loading takes about half the memory.** Some phones (Nokia 6600i) hold an opened jar file whole in
   the Java heap, so loading needed the weights twice. The jar now stores `model.bin`, `inputs.bin` and
   `ref.bin` in 32 KB parts, opened one at a time. The data itself and the model ids are unchanged.

@@ -122,6 +122,9 @@ JARS = {
     "20_har_cnn1_1x128": ("har", har_cnn, 40, "none"),
     "21_mnist_mlp_28": ("mnist", mlp, 15, "none"),
 }
+# Colour photos of objects, signs and house numbers: the phone's "Try it" can classify a snapshot of one.
+# Not for digits / clothing on black (MNIST, Fashion-MNIST) or sensor signals (HAR).
+PHOTO_DATASETS = ("cifar10", "cifar100", "svhn", "gtsrb")
 RECIPE = dict(seed=0, optimizer="AdamW", lr=3e-3, weight_decay=5e-4, schedule="OneCycleLR", batch=128,
               crop="pad 4 then a random 32x32 crop (one offset per batch)", flip="horizontal, per input, p=0.5",
               normalise="per-channel mean and std of the training split",
@@ -199,7 +202,8 @@ def finish(model, jar, name, classes, xte, yte, mean, std, epochs, aug, n_train,
     export_and_record(model, xte[idx], yte[idx], out, jar, classes, dict(
         dataset=name, classes=len(classes), epochs=epochs, augmentation=aug, recipe=RECIPE, training_inputs=n_train,
         test_inputs=len(xte), test_accuracy=acc, normalise_mean=mean, normalise_std=std,
-        test_input_indices=idx.tolist(), test_input_labels=yte[idx].tolist()))
+        test_input_indices=idx.tolist(), test_input_labels=yte[idx].tolist()),
+        photo=dict(mean=mean, std=std) if name in PHOTO_DATASETS else None)
 
 
 if __name__ == "__main__":

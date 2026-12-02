@@ -44,6 +44,8 @@ public final class Bench {
     public int modelParts, inputsParts, refParts;
     /** Shape of one input without the batch dimension, e.g. {1, 28, 28}; null if unknown. */
     public int[] inputShape;
+    /** "Try it" (export(photo=...)): photo pixels become inputs as (p / 255 - mean) / std; null = no Try it. */
+    public float[] photoMean, photoStd;
 
     /** After run(): the results file (JSON), and a few lines for the screen. */
     public String results;
@@ -81,6 +83,22 @@ public final class Bench {
         else if (k.equals("inputs_parts")) inputsParts = Integer.parseInt(v);
         else if (k.equals("ref_parts")) refParts = Integer.parseInt(v);
         else if (k.equals("input_shape")) inputShape = ints(v);
+        else if (k.equals("photo_mean")) photoMean = floats(v);
+        else if (k.equals("photo_std")) photoStd = floats(v);
+    }
+
+    private static float[] floats(String v) {
+        int count = 1;
+        for (int i = 0; i < v.length(); i++) if (v.charAt(i) == ',') count++;
+        float[] r = new float[count];
+        int start = 0;
+        for (int k = 0; k < count; k++) {
+            int end = v.indexOf(',', start);
+            if (end < 0) end = v.length();
+            r[k] = Float.parseFloat(v.substring(start, end).trim());
+            start = end + 1;
+        }
+        return r;
     }
 
     private static int[] ints(String v) {
@@ -102,8 +120,13 @@ public final class Bench {
     float refMaxRel = Float.NaN;
     long[][] times;
     int[] pred, labels;
-    /** The test inputs, kept to draw them on the results page. */
+    /** The test inputs, kept to draw them on the results page (until Try it needs the memory). */
     Inputs data;
+
+    /** Frees the test inputs (the results page then shows no pictures): Try it needs the memory. */
+    void releaseInputs() {
+        data = null;
+    }
     /** Per input: the best classes (up to 5) and their probabilities, for the results page. */
     int[][] topClass;
     float[][] topProb;

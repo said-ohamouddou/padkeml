@@ -75,6 +75,9 @@ class Report:
             d = json.loads(text)
         except ValueError as e:
             raise ResultsFormatError(f"results file is truncated or damaged (not valid JSON: {e})") from None
+        if isinstance(d, dict) and d.get("format") == "retrobench-tryit":
+            raise ResultsFormatError("this is a Try it log (rb_<name>_try_<n>.json: one camera or photo answer), "
+                                     "not a benchmark results file; it is plain JSON, open it as text")
         if not isinstance(d, dict) or d.get("format") != "retrobench-results":
             raise ResultsFormatError("not a retrobench results file (no \"format\": \"retrobench-results\")")
         if d.get("version") != 2:

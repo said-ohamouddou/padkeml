@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--jdk8")
     args = ap.parse_args()
     jdk = find_jdk8(args.jdk8)
-    api = [_tools.fetch(n) for n in ("cldcapi11", "midpapi20", "microemu-jsr-75")]
+    api = [_tools.fetch(n) for n in ("cldcapi11", "midpapi20", "microemu-jsr-75", "microemu-jsr-135")]
     proguard_cp = os.pathsep.join(str(_tools.fetch(n)) for n in _tools.PROGUARD)
 
     with tempfile.TemporaryDirectory() as tmp:

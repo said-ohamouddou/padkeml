@@ -20,6 +20,7 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
     private StringItem status;
     private Gauge gauge;
     private Bench bench;
+    private TryIt tryIt;
     private boolean running;
 
     protected void startApp() {
@@ -60,7 +61,9 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
     }
 
     public void commandAction(Command c, Displayable d) {
-        if (c == exit) {
+        if (tryIt != null && tryIt.owns(c)) {
+            tryIt.commandAction(c, d);
+        } else if (c == exit) {
             notifyDestroyed();
         } else if (c == start && !running) {
             running = true;
@@ -144,6 +147,7 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
             main.addCommand(showPage);
             main.addCommand(showAll);
             main.addCommand(saveAgain);
+            addTryIt();
             showResults();                                  // open the results page straight away
         } catch (OutOfMemoryError e) {
             Runtime rt = Runtime.getRuntime();
@@ -151,6 +155,17 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
                     + rt.totalMemory() / 1024 + " KB). Try fewer or smaller inputs, or a smaller model.");
         } catch (Throwable e) {
             status.setText("Error: " + e);
+        }
+    }
+
+    /** After the benchmark: Camera and Photo on the main screen, if the jar was made with photo=. */
+    private void addTryIt() {
+        if (!TryIt.possible(bench)) return;
+        try {
+            tryIt = new TryIt(display, main, bench, classNames());
+            tryIt.addCommands(main);
+        } catch (Throwable e) {
+            tryIt = null;                                   // the benchmark is done and saved: just no Try it
         }
     }
 

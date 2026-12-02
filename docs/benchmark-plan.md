@@ -41,6 +41,14 @@ Diagnostic jars (`Pad*`, `W*`, `Big*`, `00_blind_*`) are not part of the results
 
 Image sizes, memory and times are estimates except where a phone file confirms them.
 
+**Try it:** the Pets jars (01-10, 13) and 15, 16, 18, 19 are made with `photo=` (the training
+normalisation), so after the benchmark they classify a camera snapshot or a photo. Try it runs only
+after the results file is saved and does not change the benchmark; it is not part of the session.
+
+**Session 1 on the Nokia 6600i (2026-12-02), a pilot:** jars 01-13 and 15-19 ran with the runtime before
+Try it (`results/nokia6600i/session1/`). All jars are rebuilt with Try it and every phone, the 6600i
+included, runs the full session again with the same new jars.
+
 ## Notes for the write-up
 
 - **Making the jars:** `benchmarks/pets.py`, `benchmarks/mnist.py`, `benchmarks/kws.py`. Each refuses to train
