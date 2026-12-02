@@ -7,11 +7,12 @@ import java.util.Vector;
 import javax.microedition.lcdui.*;
 
 /**
- * "Try it", after the benchmark: classify a camera snapshot or a photo from the memory card with the
- * jar's own model, and show the answer and how long it took. Before every picture the free memory is
- * checked (a decoded picture takes 4 bytes per pixel), so a picture that does not fit is explained
+ * "Try it", after the benchmark: classify a camera snapshot or a photo from the phone's files with
+ * the jar's own model, and show the answer and how long it took. Before every picture the free memory
+ * is checked (a decoded picture takes 4 bytes per pixel), so a picture that does not fit is explained
  * instead of crashing the app. The camera (Camera, JSR-135) and the files (Card, JSR-75) are loaded by
- * name only when used: phones without them still run the benchmark.
+ * name only when used: phones without them still run the benchmark. Each try is saved as
+ * rb_<name>_try_<n>.json (format "retrobench-tryit").
  */
 public final class TryIt implements CommandListener {
 
@@ -36,7 +37,7 @@ public final class TryIt implements CommandListener {
         Vector places();
     }
 
-    /** Newer Nokia S40 phones take snapshots only through capture://image, others through capture://video. */
+    /** Newer Nokia Series 40 phones take snapshots only through capture://image, others through capture://video. */
     static final String[] LOCATORS = {"capture://image", "capture://video"};
     /** Snapshot sizes asked for, smallest first. */
     static final int[][] SIZES = {{160, 120}, {320, 240}, {640, 480}};
@@ -57,16 +58,19 @@ public final class TryIt implements CommandListener {
     private final int c, h, w;
     private final boolean hasCamera, hasPhotos;
 
+    // Written by the worker thread, read by the UI thread.
+    private volatile boolean busy;
+    private volatile Snapper cam;
+    private volatile Canvas finder;
+    private volatile List browser;
+    private volatile Vector entries;
+
     private Net net;
-    private Snapper cam;
     private int locator;                 // the first locator worth trying (the one that worked last time)
     private int snapW, snapH;
-    private Canvas finder;
     private Files files;
     private String dir;                  // the folder shown (and opened first next time); null: the places
-    private List browser;
-    private Vector entries;
-    private volatile boolean busy;
+
     /** The picture, only until it is resized (then dropped before the model runs): its rows and size. */
     private Photo.Rows picture;
     private int picW, picH;
@@ -74,9 +78,11 @@ public final class TryIt implements CommandListener {
     private InputStream pictureFile;
     /** How the picture was read, for the answer screen and the log. */
     private String how;
-    /** What happened in this try, saved to the memory card at the end (rb_<name>_try_<n>.json). */
-    private final StringBuffer steps = new StringBuffer();
+
+    /** The current try, for its log: "camera" or "photo" (null: none), its steps, when it began. */
     private String source;
+    private final StringBuffer steps = new StringBuffer();
+    private long began;
 
     TryIt(Display display, Displayable home, Bench bench, String[] classes) {
         this.display = display;
@@ -91,10 +97,12 @@ public final class TryIt implements CommandListener {
         hasPhotos = System.getProperty("microedition.io.file.FileConnection.version") != null;
     }
 
-    /** True if the jar was made with photo= and the phone has a camera or file access. */
+    /** True if the jar was made with photo= for image inputs and the phone has a camera or file access. */
     static boolean possible(Bench bench) {
         int[] s = bench.inputShape;
-        return bench.photoMean != null && s != null && s.length == 3 && (s[0] == 1 || s[0] == 3)
+        return s != null && s.length == 3 && (s[0] == 1 || s[0] == 3)
+                && bench.photoMean != null && bench.photoStd != null
+                && bench.photoMean.length >= s[0] && bench.photoStd.length >= s[0]
                 && (System.getProperty("microedition.media.version") != null
                 || System.getProperty("microedition.io.file.FileConnection.version") != null);
     }
@@ -110,6 +118,7 @@ public final class TryIt implements CommandListener {
     }
 
     public void commandAction(Command cmd, Displayable d) {
+        if (busy) return;                       // one step at a time: keys wait until it is done
         if (cmd == cameraCmd) {
             work(new Job() {
                 public void run() throws Exception {
@@ -124,7 +133,7 @@ public final class TryIt implements CommandListener {
             });
         } else if (cmd == snapCmd) {
             snap();
-        } else if ((cmd == openCmd || cmd == List.SELECT_COMMAND) && d == browser) {
+        } else if (cmd == openCmd && d == browser) {
             int i = browser.getSelectedIndex();
             if (i < 0) return;
             final String[] item = (String[]) entries.elementAt(i);
@@ -138,6 +147,7 @@ public final class TryIt implements CommandListener {
         } else if (cmd == backCmd) {
             if (d == finder) {
                 closeCamera();
+                source = null;                  // the camera try ends without a picture: nothing to log
                 display.setCurrent(home);
             } else if (d == browser && dir != null) {
                 final String up = parent(dir);
@@ -162,7 +172,7 @@ public final class TryIt implements CommandListener {
         chooseSnapshotSize();
         note("snapshot size asked " + snapW + "x" + snapH);
         if (cam == null) cam = (Snapper) Class.forName("rb.Camera").newInstance();
-        finder = new Canvas() {
+        Canvas view = new Canvas() {
             protected void paint(Graphics g) {
                 g.setColor(0);
                 g.fillRect(0, 0, getWidth(), getHeight());
@@ -174,17 +184,20 @@ public final class TryIt implements CommandListener {
                 if (getGameAction(key) == FIRE) snap();
             }
         };
-        finder.addCommand(snapCmd);
-        finder.addCommand(backCmd);
-        finder.setCommandListener(this);
-        display.setCurrent(finder);
+        view.addCommand(snapCmd);
+        view.addCommand(backCmd);
+        view.setCommandListener(this);
+        finder = view;
+        display.setCurrent(view);
         StringBuffer errors = new StringBuffer();
         for (int i = locator; i < LOCATORS.length; i++) {
             try {
-                cam.open(LOCATORS[i], finder);
+                cam.open(LOCATORS[i], view);
                 locator = i;
                 note("camera open: " + LOCATORS[i]);
                 return;
+            } catch (SecurityException e) {
+                throw e;                        // the user said no: do not ask again
             } catch (Exception e) {
                 errors.append(LOCATORS[i]).append(": ").append(e.getMessage()).append("; ");
             }
@@ -192,20 +205,24 @@ public final class TryIt implements CommandListener {
         throw new Exception("the camera did not open (" + errors + ")");
     }
 
+    /** Memory a snapshot of this many pixels needs: decoded (4 bytes a pixel), its encoded bytes, the margin. */
+    private static long snapshotBytes(int pixels) {
+        return 4L * pixels + pixels / 2 + MARGIN;
+    }
+
     /** The smallest snapshot that covers the input, or the largest smaller one that fits in memory. */
-    private void chooseSnapshotSize() throws Exception {
+    private void chooseSnapshotSize() {
         int want = SIZES.length - 1;
         for (int i = SIZES.length - 1; i >= 0; i--) if (Math.min(SIZES[i][0], SIZES[i][1]) >= Math.max(h, w)) want = i;
         for (int i = want; i >= 0; i--) {
-            int pixels = SIZES[i][0] * SIZES[i][1];
-            if (fits(4L * pixels + pixels / 2 + MARGIN)) {
+            if (fits(snapshotBytes(SIZES[i][0] * SIZES[i][1]))) {
                 snapW = SIZES[i][0];
                 snapH = SIZES[i][1];
                 return;
             }
         }
         throw new OutOfMemoryError("a camera picture does not fit next to this model: even "
-                + SIZES[0][0] + "x" + SIZES[0][1] + " needs " + (4 * SIZES[0][0] * SIZES[0][1] + MARGIN) / 1024
+                + SIZES[0][0] + "x" + SIZES[0][1] + " needs " + snapshotBytes(SIZES[0][0] * SIZES[0][1]) / 1024
                 + " KB, " + free() / 1024 + " KB are free");
     }
 
@@ -241,6 +258,8 @@ public final class TryIt implements CommandListener {
             if (i != locator) {
                 try {
                     cam.open(LOCATORS[i], finder);
+                } catch (SecurityException e) {
+                    throw e;
                 } catch (Exception e) {
                     errors.append(LOCATORS[i]).append(": ").append(e.getMessage()).append("; ");
                     continue;
@@ -255,7 +274,10 @@ public final class TryIt implements CommandListener {
                         note("snapshot " + LOCATORS[i] + " '" + types[k] + "': " + b.length + " bytes");
                         return b;
                     }
+                } catch (SecurityException e) {
+                    throw e;                    // the user said no: do not ask again for the other formats
                 } catch (Exception e) {
+                    // Only the first format's error is kept: it says why this locator gives no snapshot.
                     if (k == 0) errors.append(LOCATORS[i]).append(": ").append(e.getMessage()).append("; ");
                 }
             }
@@ -263,7 +285,11 @@ public final class TryIt implements CommandListener {
         throw new Exception("the camera took no picture (" + errors + ")");
     }
 
-    /** Nokia S40 spelling (encoding=image/jpeg) first, then the standard one, then the phone's default. */
+    /**
+     * Snapshot formats to try in order: JPEG in Nokia Series 40 spelling (encoding=image/jpeg) and in
+     * JSR-135 spelling (encoding=jpeg) at the chosen size, the same for PNG, JPEG at the camera's own
+     * size, then the phone's default format (null).
+     */
     static String[] snapshotTypes(int sw, int sh) {
         String size = "&width=" + sw + "&height=" + sh;
         return new String[] {"encoding=image/jpeg" + size, "encoding=jpeg" + size, "encoding=image/png" + size,
@@ -271,7 +297,8 @@ public final class TryIt implements CommandListener {
     }
 
     private void closeCamera() {
-        if (cam != null) cam.close();
+        Snapper s = cam;
+        if (s != null) s.close();
     }
 
     // ---------------------------------------------------------------- photos
@@ -284,7 +311,7 @@ public final class TryIt implements CommandListener {
                 browse(dir);                    // where the last photo was
                 return;
             } catch (Exception e) {
-                // gone (card out?): the places
+                // the folder is gone (e.g. the memory card was removed): start from the places
             }
         }
         places();
@@ -299,7 +326,8 @@ public final class TryIt implements CommandListener {
     private void browse(String folder) throws IOException {
         Vector names = files.list(folder);
         Vector items = new Vector();
-        items.addElement(new String[] {"[ Up ]", parent(folder)});
+        String up = parent(folder);
+        items.addElement(new String[] {"[ Up ]", up});
         for (int i = 0; i < names.size(); i++) {
             String name = (String) names.elementAt(i);
             items.addElement(new String[] {name, folder + name});
@@ -309,14 +337,15 @@ public final class TryIt implements CommandListener {
 
     private void show(String folder, String title, Vector items) {
         dir = folder;
+        List list = new List(title, List.IMPLICIT);
+        for (int i = 0; i < items.size(); i++) list.append(((String[]) items.elementAt(i))[0], null);
+        list.addCommand(openCmd);
+        list.addCommand(backCmd);
+        list.setSelectCommand(openCmd);
+        list.setCommandListener(this);
         entries = items;
-        browser = new List(title, List.IMPLICIT);
-        for (int i = 0; i < items.size(); i++) browser.append(((String[]) items.elementAt(i))[0], null);
-        browser.addCommand(openCmd);
-        browser.addCommand(backCmd);
-        browser.setSelectCommand(openCmd);
-        browser.setCommandListener(this);
-        display.setCurrent(browser);
+        browser = list;
+        display.setCurrent(list);
     }
 
     /** The folder above ("file:///E:/a/" -> "file:///E:/"), or null above a drive (then the places). */
@@ -371,7 +400,7 @@ public final class TryIt implements CommandListener {
         } finally {
             if (in != null) in.close();
         }
-        answer("Opening the photo", 0, t0, t0);
+        answer(null, 0, t0, t0);
     }
 
     private void openWhole(String url) throws IOException {
@@ -392,7 +421,7 @@ public final class TryIt implements CommandListener {
     private boolean openBig(Jpeg j, InputStream in, int[] size) throws Exception {
         int target = Math.max(h, w), shortSide = Math.min(size[0], size[1]);
         byte[] thumb = j.thumbnail;
-        int[] ts = thumb != null ? Photo.size(new java.io.ByteArrayInputStream(thumb)) : null;
+        int[] ts = thumb != null ? Photo.size(new ByteArrayInputStream(thumb)) : null;
         if (ts == null) thumb = null;
         if (thumb != null && Math.min(ts[0], ts[1]) >= target) {
             use(Image.createImage(thumb, 0, thumb.length), "thumbnail " + ts[0] + "x" + ts[1] + " from the photo");
@@ -432,8 +461,8 @@ public final class TryIt implements CommandListener {
                 + ". Use a smaller copy of it.");
     }
 
-    /** Takes a decoded picture as the source of the next answer. */
-    private void use(final Image img, String how) {
+    /** Takes a decoded picture as the source of the next answer; read says how it was obtained. */
+    private void use(final Image img, String read) {
         final int pw = img.getWidth();
         picture = new Photo.Rows() {
             public void row(int y, int[] argb) {
@@ -442,8 +471,8 @@ public final class TryIt implements CommandListener {
         };
         picW = pw;
         picH = img.getHeight();
-        this.how = how;
-        if (!how.equals("whole")) note("using " + how);
+        how = read;
+        if (!read.equals("whole")) note("using " + read);
     }
 
     private void dropPicture() {
@@ -452,13 +481,13 @@ public final class TryIt implements CommandListener {
             try {
                 pictureFile.close();
             } catch (Throwable e) {
-                // closing anyway
+                // the file is not needed any more
             }
         }
         pictureFile = null;
     }
 
-    // ---------------------------------------------------------------- the model
+    // ---------------------------------------------------------------- the model and the answer
 
     private void loadModel() throws IOException {
         if (net != null) return;
@@ -472,8 +501,9 @@ public final class TryIt implements CommandListener {
     }
 
     /**
-     * picture -> input -> model -> answer screen. firstMs: the time to take the picture (0 for a photo);
-     * decodeStart: when decoding began; t0: when the user asked.
+     * picture -> input -> model -> answer screen and log. first: the name of the picture-taking step
+     * ("Snapshot"), shown with firstMs, or null when there is none (a photo); decodeStart: when
+     * decoding began; t0: when the user asked.
      */
     private void answer(String first, long firstMs, long decodeStart, long t0) {
         float[] in = net.input();
@@ -498,12 +528,10 @@ public final class TryIt implements CommandListener {
         }
         argb = null;
         StringBuffer sb = new StringBuffer();
-        for (int i = 0; i < k; i++) {
-            sb.append(name(cls[i])).append("  ").append((int) (prob[i] * 100 + 0.5f)).append("%\n");
-        }
+        for (int i = 0; i < k; i++) sb.append(name(cls[i])).append("  ").append(percent(prob[i])).append("%\n");
         f.append(new StringItem(null, sb.toString()));
         sb.setLength(0);
-        if (firstMs > 0) sb.append(first).append(' ').append(seconds(firstMs)).append(", ");
+        if (first != null) sb.append(first).append(' ').append(seconds(firstMs)).append(", ");
         sb.append("preparing ").append(seconds(t1 - decodeStart)).append(", model ").append(seconds(t2 - t1))
                 .append(": ").append(seconds(t2 - t0)).append(" in all.\n");
         sb.append("Picture ").append(picW).append('x').append(picH)
@@ -511,20 +539,36 @@ public final class TryIt implements CommandListener {
                 .append(". Free memory ").append(free() / 1024).append(" KB.");
         f.append(new StringItem(null, sb.toString()));
         done(f);
-        StringBuffer ans = new StringBuffer();
-        for (int i = 0; i < k; i++) {
-            ans.append(i > 0 ? ", " : "").append("{\"class\": ").append(quote(name(cls[i]))).append(", \"p\": ")
-                    .append(prob[i]).append('}');
+        String saved = save(answerFields(cls, prob, firstMs, t1 - decodeStart, t2 - t1, t2 - t0));
+        if (saved.length() > 0) f.append(new StringItem(null, saved));
+    }
+
+    /** The answer's part of the log: classes and probabilities, picture, how it was read, times. */
+    private String answerFields(int[] cls, float[] prob, long pictureMs, long preparingMs, long modelMs, long totalMs) {
+        StringBuffer sb = new StringBuffer("\"answer\": [");
+        for (int i = 0; i < cls.length; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("{\"class\": ").append(quote(name(cls[i]))).append(", \"p\": ").append(prob[i]).append('}');
         }
-        String saved = save("\"answer\": [" + ans + "],\n  \"picture\": [" + picW + ", " + picH + "],\n  \"read\": " + quote(how) + ",\n  \"ms\": {\"picture\": "
-                + firstMs + ", \"preparing\": " + (t1 - decodeStart) + ", \"model\": " + (t2 - t1) + ", \"total\": "
-                + (t2 - t0) + "},\n  \"error\": null");
-        f.append(new StringItem(null, saved));
+        sb.append("],\n  \"picture\": [").append(picW).append(", ").append(picH).append("],\n  \"read\": ").append(quote(how));
+        sb.append(",\n  \"ms\": {\"picture\": ").append(pictureMs).append(", \"preparing\": ").append(preparingMs)
+                .append(", \"model\": ").append(modelMs).append(", \"total\": ").append(totalMs).append("},\n  \"error\": null");
+        return sb.toString();
+    }
+
+    private String name(int k) {
+        return classes != null && k < classes.length ? classes[k] : "class " + k;
+    }
+
+    private static int percent(float p) {
+        return (int) (p * 100 + 0.5f);
+    }
+
+    static String seconds(long ms) {
+        return ms / 1000 + "." + (ms % 1000) / 100 + " s";
     }
 
     // ---------------------------------------------------------------- the log of each try
-
-    private long began;
 
     private void begin(String what) {
         source = what;
@@ -538,7 +582,10 @@ public final class TryIt implements CommandListener {
         steps.append(quote((System.currentTimeMillis() - began) + " ms, free " + free() / 1024 + " KB: " + s));
     }
 
-    /** Writes this try to the memory card (JSON, format "retrobench-tryit"); returns a line for the screen. */
+    /**
+     * Writes this try to the phone's files (JSON, format "retrobench-tryit") and ends it; returns a
+     * line for the screen ("" when the phone has no file access).
+     */
     private String save(String fields) {
         if (!hasPhotos) return "";
         String text = "{\n  \"format\": \"retrobench-tryit\",\n  \"version\": 1,\n  \"name\": " + quote(bench.name)
@@ -547,9 +594,9 @@ public final class TryIt implements CommandListener {
                 + ",\n  \"input_shape\": [" + c + ", " + h + ", " + w + "],\n  \"heap_total\": "
                 + Runtime.getRuntime().totalMemory() + ",\n  \"heap_free\": " + free() + ",\n  \"steps\": [\n    " + steps
                 + "\n  ],\n  " + fields + "\n}\n";
+        source = null;                          // saved once: a later failure outside a try is not logged
         try {
-            source = null;                      // saved once: a later failure outside a try is not logged
-            String url = Saver.save(bench.name + "_try", text);
+            String url = Saver.save(bench.name, "_try", text);
             return "Saved: " + url.substring(url.lastIndexOf('/') + 1);
         } catch (Throwable e) {
             return "Not saved: " + e.getMessage();
@@ -567,14 +614,6 @@ public final class TryIt implements CommandListener {
         return sb.append('"').toString();
     }
 
-    private String name(int k) {
-        return classes != null && k < classes.length ? classes[k] : "class " + k;
-    }
-
-    static String seconds(long ms) {
-        return ms / 1000 + "." + (ms % 1000) / 100 + " s";
-    }
-
     // ---------------------------------------------------------------- memory, screens, errors
 
     /** Free memory now (without forcing a collection: that takes time on old phones). */
@@ -584,8 +623,8 @@ public final class TryIt implements CommandListener {
 
     /** True if `bytes` can be allocated now (also right on phones whose heap grows when needed). */
     private static boolean fits(long bytes) {
-        if (bytes > 64L * 1024 * 1024) return false;          // no old phone has that much
-        try {                                               // the phone collects garbage itself before failing
+        if (bytes > 64L * 1024 * 1024) return false;    // more than any Java ME heap: refuse without allocating
+        try {                                           // the VM collects garbage itself before failing
             byte[] probe = new byte[(int) bytes];
             probe[0] = 1;
             return true;
@@ -660,7 +699,8 @@ public final class TryIt implements CommandListener {
         done(f);
         if (source != null) {
             note("error: " + e);
-            f.append(save("\"answer\": null,\n  \"error\": " + quote(e.toString())));
+            String saved = save("\"answer\": null,\n  \"error\": " + quote(e.toString()));
+            if (saved.length() > 0) f.append(saved);
         }
     }
 }

@@ -23,10 +23,10 @@ from .reference import run_graph
 
 # Typical limits of mid-2000s Java ME phones (they vary a lot by model).
 JAR_WARN_BYTES = 1024 * 1024
-# A Nokia 6600i has a 2 MB heap; a run estimated at 1972 KB finished, with about 110 KB free. The rest
-# is for the results page.
+# Warn when the estimate exceeds what a 2 MB Java heap (e.g. Nokia Series 40) leaves for the benchmark;
+# the estimate is an upper bound, so this keeps a little room for the results page.
 HEAP_WARN_BYTES = 1900 * 1024
-# The app (about 27 KB on a Nokia 6600i) and the one part of a data file that is open while loading.
+# The app's own classes and screens, and the one part of a data file that is open while loading.
 HEAP_OVERHEAD_BYTES = 64 * 1024
 APP_BYTES = 28 * 1024
 

@@ -99,13 +99,7 @@ public final class Jpeg implements Photo.Rows {
             } else if (m == 0xEE) {
                 adobe();
             } else if (m == 0xE1 && thumb == null) {
-                byte[] seg = new byte[u16() - 2];
-                for (int i = 0; i < seg.length; i++) {
-                    int b = u8();
-                    if (b < 0) throw new IOException("JPEG: end of file in a header");
-                    seg[i] = (byte) b;
-                }
-                thumb = thumbnailFromExif(seg);
+                thumb = thumbnailFromExif(segment());
             } else if (m == 0xDA) {
                 if (!frame) throw new IOException("JPEG image data before its frame header");
                 if (why == null) scanHeader();
@@ -150,7 +144,7 @@ public final class Jpeg implements Photo.Rows {
         }
     }
 
-    /** Bytes of memory the decoder holds for a photo of this size at this scale (an upper estimate). */
+    /** Bytes of memory the decoder holds for a photo this wide at this scale (for sampling factors up to 2, as in camera JPEGs). */
     public static long memory(int w, int scale) {
         int n = 8 / scale;
         long planeW = ((w + 15) / 8 + 2) * (long) n;              // a row of blocks, rounded up to whole MCUs
@@ -413,10 +407,8 @@ public final class Jpeg implements Photo.Rows {
     }
 
     private void adobe() throws IOException {
-        int len = u16() - 2;
-        byte[] b = new byte[len];
-        for (int i = 0; i < len; i++) b[i] = (byte) u8();
-        if (len >= 12 && b[0] == 'A' && b[1] == 'd' && b[2] == 'o' && b[3] == 'b' && b[4] == 'e') rgb = b[11] == 0;
+        byte[] b = segment();
+        if (b.length >= 12 && b[0] == 'A' && b[1] == 'd' && b[2] == 'o' && b[3] == 'b' && b[4] == 'e') rgb = b[11] == 0;
     }
 
     // ---------------------------------------------------------------- bytes
@@ -431,6 +423,19 @@ public final class Jpeg implements Photo.Rows {
             }
         }
         return buf[pos++] & 255;
+    }
+
+    /** A whole header segment, after its marker: its length, then its bytes. */
+    private byte[] segment() throws IOException {
+        int len = u16() - 2;
+        if (len < 0) throw new IOException("JPEG: bad segment length");
+        byte[] b = new byte[len];
+        for (int i = 0; i < len; i++) {
+            int v = u8();
+            if (v < 0) throw new IOException("JPEG: end of file in a header");
+            b[i] = (byte) v;
+        }
+        return b;
     }
 
     private int u16() throws IOException {
@@ -452,51 +457,6 @@ public final class Jpeg implements Photo.Rows {
     }
 
     // ---------------------------------------------------------------- EXIF thumbnail
-
-    /**
-     * The JPEG thumbnail that cameras store in the EXIF header (usually 160x120), or null. Reads
-     * only the header segments, never the photo itself.
-     */
-    public static byte[] exifThumbnail(InputStream in) throws IOException {
-        return header(in, new int[2]);
-    }
-
-    /**
-     * One pass over a JPEG's header: puts the photo's width and height into size (-1 if there is
-     * no frame header) and returns the EXIF thumbnail, or null. Stops at the frame header: the
-     * photo itself is never read.
-     */
-    public static byte[] header(InputStream in, int[] size) throws IOException {
-        size[0] = size[1] = -1;
-        if (in.read() != 0xFF || in.read() != 0xD8) return null;
-        byte[] thumb = null;
-        while (true) {
-            int b = in.read();
-            while (b == 0xFF) b = in.read();
-            if (b < 0 || b == 0xDA || b == 0xD9) return thumb;      // image data or the end: no frame header
-            int len = (in.read() << 8) | in.read();
-            if (len < 2) return thumb;
-            if (b >= 0xC0 && b <= 0xCF && b != 0xC4 && b != 0xC8 && b != 0xCC) {
-                in.read();                                          // precision
-                int h = (in.read() << 8) | in.read(), w = (in.read() << 8) | in.read();
-                size[0] = w;
-                size[1] = h;
-                return thumb;
-            }
-            if (b != 0xE1 || thumb != null) {
-                skipStream(in, len - 2);
-                continue;
-            }
-            byte[] seg = new byte[len - 2];
-            int got = 0;
-            while (got < seg.length) {
-                int r = in.read(seg, got, seg.length - got);
-                if (r <= 0) return null;
-                got += r;
-            }
-            thumb = thumbnailFromExif(seg);
-        }
-    }
 
     /** seg: an APP1 segment without its length. */
     static byte[] thumbnailFromExif(byte[] seg) {
@@ -530,17 +490,6 @@ public final class Jpeg implements Photo.Rows {
 
     private static int u32(byte[] b, int i, boolean le) {
         return le ? u16(b, i, true) | u16(b, i + 2, true) << 16 : u16(b, i, false) << 16 | u16(b, i + 2, false);
-    }
-
-    private static void skipStream(InputStream in, int k) throws IOException {
-        while (k > 0) {
-            long s = in.skip(k);
-            if (s <= 0) {
-                if (in.read() < 0) throw new IOException("end of file in a JPEG header");
-                s = 1;
-            }
-            k -= (int) s;
-        }
     }
 
     /** A Huffman table with an 8-bit look-up for the short codes. */

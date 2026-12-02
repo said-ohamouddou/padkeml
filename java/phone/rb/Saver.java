@@ -14,6 +14,11 @@ final class Saver {
 
     /** Tries the memory card, then the phone's picture folders, then every drive. Returns the file URL. */
     static String save(String modelName, String text) throws Exception {
+        return save(modelName, "", text);
+    }
+
+    /** As save(modelName, text), the file named rb_<modelName><suffix>_<n>.json (the suffix is never cut). */
+    static String save(String modelName, String suffix, String text) throws Exception {
         Vector dirs = new Vector();
         String[] props = {"fileconn.dir.memorycard", "fileconn.dir.photos", "fileconn.dir.graphics",
                 "fileconn.dir.private"};
@@ -27,7 +32,7 @@ final class Saver {
             if (!dirs.contains(d)) dirs.addElement(d);
         }
 
-        String file = "rb_" + safe(modelName) + "_" + (System.currentTimeMillis() / 1000 % 1000000) + ".json";
+        String file = "rb_" + safe(modelName) + suffix + "_" + (System.currentTimeMillis() / 1000 % 1000000) + ".json";
         byte[] bytes = text.getBytes();
         StringBuffer errors = new StringBuffer();
         for (int i = 0; i < dirs.size(); i++) {

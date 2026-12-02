@@ -158,7 +158,10 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
         }
     }
 
-    /** After the benchmark: Camera and Photo on the main screen, if the jar was made with photo=. */
+    /**
+     * After the benchmark: the Try it commands on the main screen, if the jar was made with photo= and the
+     * phone has a camera or file access.
+     */
     private void addTryIt() {
         if (!TryIt.possible(bench)) return;
         try {

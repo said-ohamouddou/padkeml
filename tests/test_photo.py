@@ -82,6 +82,8 @@ def test_photo_settings_checked():
         photo_settings(IMAGENET, (2, 8, 8))
     with pytest.raises(ValueError, match="std"):
         photo_settings(dict(mean=0, std=0), (1, 8, 8))
+    with pytest.raises(ValueError, match="1 or 3 values"):
+        photo_settings(dict(mean=[0.5, 0.5], std=[0.2, 0.2]), (3, 8, 8))
     with pytest.raises(ValueError, match="dict"):
         photo_settings((0.5, 0.5), (1, 8, 8))
 
@@ -229,6 +231,13 @@ def _with_exif_thumbnail(photo: bytes, thumb: bytes, little_endian=True) -> byte
     return photo[:2] + b"\xff\xe1" + struct.pack(">H", len(seg) + 2) + seg + photo[2:]
 
 
+def java_info(path, thumb_out=None):
+    """The decoder's one-pass header read (as on the phone): [w, h, thumbnail bytes or "none", "ok" or problem...]."""
+    args = [str(path)] + ([str(thumb_out)] if thumb_out else [])
+    return subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
+                           "rb.desktop.PhotoRun", "info", *args], check=True, capture_output=True, text=True).stdout.split()
+
+
 @needs_java
 @pytest.mark.parametrize("little_endian", [True, False])
 def test_exif_thumbnail_found(tmp_path, little_endian):
@@ -239,9 +248,7 @@ def test_exif_thumbnail_found(tmp_path, little_endian):
     p.write_bytes(_with_exif_thumbnail(big.getvalue(), small.getvalue(), little_endian))
     assert PIL.open(p).size == (640, 480)                                    # still a valid photo
     out = tmp_path / "t.jpg"
-    r = subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                        "rb.desktop.PhotoRun", "exif", str(p), str(out)], check=True, capture_output=True, text=True)
-    assert r.stdout.split() == ["640", "480", str(len(small.getvalue()))]      # size and thumbnail in one pass
+    assert java_info(p, out) == ["640", "480", str(len(small.getvalue())), "ok"]
     assert out.read_bytes() == small.getvalue()
 
 
@@ -249,10 +256,7 @@ def test_exif_thumbnail_found(tmp_path, little_endian):
 def test_no_exif_thumbnail(tmp_path):
     p = tmp_path / "plain.jpg"
     PIL.fromarray(_photo_like(64, 48)).save(p)
-    r = subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                        "rb.desktop.PhotoRun", "exif", str(p), str(tmp_path / "t.jpg")], check=True,
-                       capture_output=True, text=True)
-    assert r.stdout.split() == ["64", "48", "none"]
+    assert java_info(p) == ["64", "48", "none", "ok"]
 
 
 @needs_java
@@ -264,8 +268,6 @@ def test_decoder_header_gives_size_and_thumbnail_even_when_it_cannot_decode(tmp_
         PIL.fromarray(_photo_like(800, 600)).save(big, "JPEG", progressive=progressive)
         p = tmp_path / f"cam{progressive}.jpg"
         p.write_bytes(_with_exif_thumbnail(big.getvalue(), small.getvalue()))
-        out = subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                              "rb.desktop.PhotoRun", "info", str(p)], check=True, capture_output=True, text=True).stdout
-        w, h, thumb, *problem = out.split()
+        w, h, thumb, *problem = java_info(p)
         assert (w, h, thumb) == ("800", "600", str(len(small.getvalue())))
         assert (problem[0] == "progressive") if progressive else (problem == ["ok"])

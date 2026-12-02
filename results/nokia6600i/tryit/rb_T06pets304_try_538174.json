@@ -1,0 +1,21 @@
+{
+  "format": "retrobench-tryit",
+  "version": 1,
+  "name": "T06pets304",
+  "model_id": "6b6e732c0290",
+  "platform": "Nokia6600i-1c/36.16",
+  "source": "photo",
+  "input_shape": [3, 304, 304],
+  "heap_total": 2097152,
+  "heap_free": 64000,
+  "steps": [
+    "1657 ms, free 306 KB: photo file:///E:/rb_photos/cat3_2592x1944_no_thumbnail.jpg: 260921 bytes",
+    "1693 ms, free 290 KB: picture 2592x1944, EXIF thumbnail none",
+    "1709 ms, free 182 KB: decoder: 1/4, 648x486"
+  ],
+  "answer": [{"class": "cat", "p": 0.9668882}, {"class": "dog", "p": 0.033111792}],
+  "picture": [648, 486],
+  "read": "read at 1/4 size (648x486)",
+  "ms": {"picture": 0, "preparing": 7277, "model": 41174, "total": 48451},
+  "error": null
+}

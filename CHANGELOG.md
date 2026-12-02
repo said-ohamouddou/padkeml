@@ -7,7 +7,8 @@
   classes, what the model saw and how long it took. Memory is checked before every picture. The phone's
   preparation is reproduced exactly by the new `retrobench.prepare_photo`. Camera and file code is
   loaded only when used, so phones without JSR-135 or JSR-75 still run the benchmark. Tested on a
-  Nokia 6600i (`capture://image`, `encoding=image/jpeg`): 10.6 s from Snap to the answer with a 96x96 model.
+  Nokia 6600i (`capture://image`, `encoding=image/jpeg`): 14.6 s from Snap to the answer with a CIFAR-10
+  ResNet-8.
   Photos too big to open whole (camera photos of several megapixels) are read from their EXIF thumbnail,
   or by retrobench's own JPEG decoder at 1/2, 1/4 or 1/8 size (`java/phone/rb/Jpeg.java`), which holds
   one row of blocks at a time. Each try is saved as `rb_<name>_try_<n>.json`.

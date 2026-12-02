@@ -133,8 +133,10 @@ result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=[
   thumbnail is used, or the phone asks for a smaller copy. Big PNGs must be made smaller first.
   `prepare_photo` matches the phone exactly for pictures it opens whole; a photo shrunk by the
   decoder differs by a few levels of 255 (the decoder is tested against libjpeg).
-* **Speed** on a Nokia 6600i: the snapshot itself takes 5-8 s; from Snap to the answer, 10.6 s with a
-  96x96 stride-4 Pets model, 48 s at 304x304, 78 s with ResNet-8 at 88x88.
+* **Speed** on a Nokia 6600i (logs in `results/nokia6600i/tryit/`): the snapshot itself takes about
+  5 s, and a CIFAR-10 ResNet-8 (32x32) answers 14.6 s after Snap, 8.8 s of it the model. A
+  5-megapixel photo is prepared in 2.0 s from its thumbnail, or in 7-10 s by the decoder at 1/4 size;
+  with the 304x304 Pets model the answer then comes after about 50 s, most of it the model.
 * **A log of every try.** Each answer (or failure) is saved next to the results as
   `rb_<name>_try_<n>.json`: the answer and its probabilities, the picture size, the time for the
   picture, preparing it and the model, the free memory, and every step (camera locator, snapshot
@@ -227,7 +229,7 @@ one tensor.
 | `embed_reference` | `"auto"` | PC outputs in the jar for the on-phone check: `"full"`, `"top1"` (agreement only), `"none"`; auto = full when N × classes ≤ 20000 |
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
-| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see below |
+| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see *Try it* above |
 
 ## Choosing the image size and the number of inputs
 

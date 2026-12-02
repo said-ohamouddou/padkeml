@@ -87,31 +87,32 @@ public final class Bench {
         else if (k.equals("photo_std")) photoStd = floats(v);
     }
 
-    private static float[] floats(String v) {
+    /** The comma-separated items of a setting, trimmed. */
+    private static String[] split(String v) {
         int count = 1;
         for (int i = 0; i < v.length(); i++) if (v.charAt(i) == ',') count++;
-        float[] r = new float[count];
+        String[] r = new String[count];
         int start = 0;
         for (int k = 0; k < count; k++) {
             int end = v.indexOf(',', start);
             if (end < 0) end = v.length();
-            r[k] = Float.parseFloat(v.substring(start, end).trim());
+            r[k] = v.substring(start, end).trim();
             start = end + 1;
         }
         return r;
     }
 
+    private static float[] floats(String v) {
+        String[] s = split(v);
+        float[] r = new float[s.length];
+        for (int k = 0; k < s.length; k++) r[k] = Float.parseFloat(s[k]);
+        return r;
+    }
+
     private static int[] ints(String v) {
-        int count = 1;
-        for (int i = 0; i < v.length(); i++) if (v.charAt(i) == ',') count++;
-        int[] r = new int[count];
-        int start = 0;
-        for (int k = 0; k < count; k++) {
-            int end = v.indexOf(',', start);
-            if (end < 0) end = v.length();
-            r[k] = Integer.parseInt(v.substring(start, end).trim());
-            start = end + 1;
-        }
+        String[] s = split(v);
+        int[] r = new int[s.length];
+        for (int k = 0; k < s.length; k++) r[k] = Integer.parseInt(s[k]);
         return r;
     }
 
@@ -122,16 +123,16 @@ public final class Bench {
     int[] pred, labels;
     /** The test inputs, kept to draw them on the results page (until Try it needs the memory). */
     Inputs data;
-
-    /** Frees the test inputs (the results page then shows no pictures): Try it needs the memory. */
-    void releaseInputs() {
-        data = null;
-    }
     /** Per input: the best classes (up to 5) and their probabilities, for the results page. */
     int[][] topClass;
     float[][] topProb;
     private long[] layerMs;
     long loadMs, firstRun, totalLoaded, usedLoaded, modelBytes, modelMinBytes, medianMs, meanMs;
+
+    /** Frees the test inputs (the results page then shows no pictures): Try it needs the memory. */
+    void releaseInputs() {
+        data = null;
+    }
 
     /**
      * refIn may be null: then the phone cannot check its outputs against the PC's. The streams are

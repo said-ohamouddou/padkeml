@@ -23,8 +23,11 @@ def photo_settings(photo, input_shape) -> dict | None:
     except (TypeError, KeyError):
         raise ValueError("photo must be dict(mean=[...], std=[...]) (as torchvision's Normalize)") from None
     c = input_shape[0]
-    mean = [float(v) for v in np.broadcast_to(np.asarray(mean, dtype=np.float64).reshape(-1), (c,))]
-    std = [float(v) for v in np.broadcast_to(np.asarray(std, dtype=np.float64).reshape(-1), (c,))]
+    try:
+        mean = [float(v) for v in np.broadcast_to(np.asarray(mean, dtype=np.float64).reshape(-1), (c,))]
+        std = [float(v) for v in np.broadcast_to(np.asarray(std, dtype=np.float64).reshape(-1), (c,))]
+    except ValueError:
+        raise ValueError(f"photo mean and std need 1 or {c} values (one per input channel)") from None
     if any(not np.isfinite(v) or v <= 0 for v in std) or any(not np.isfinite(v) for v in mean):
         raise ValueError("photo std must be > 0 and mean finite")
     return {"mean": mean, "std": std}

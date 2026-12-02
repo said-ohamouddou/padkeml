@@ -89,7 +89,10 @@ public final class Photo {
         }
     }
 
-    /** What the network sees, back as a tw x tw-at-most picture for the screen (nearest pixel). */
+    /**
+     * What the network sees, converted back to colours for the screen: at most maxSide x maxSide with
+     * the input's aspect ratio (nearest pixel); size receives {width, height}.
+     */
     public static int[] picture(float[] in, int c, int h, int w, float[] mean, float[] std, int maxSide, int[] size) {
         int tw = Math.min(w, maxSide), th = Math.min(h, maxSide);
         if (h > w) tw = Math.max(1, w * th / h);
