@@ -18,6 +18,17 @@ Phones: Nokia 6600i slide, Sony Ericsson C902, Nokia E72, Nokia 6210 Navigator, 
 | 12 | `12_kws_dscnn_49x10` | Speech Commands | 1x49x10 | 20 |
 | 13 | `13_pets_mbv1_96` | Pets | 3x96x96 | 20 |
 
+| 15 | `15_cifar_res8_32` | CIFAR-10 | 3x32x32 | 20 |
+| 16 | `16_c100_res8_32` | CIFAR-100 (100 classes) | 3x32x32 | 20 |
+| 17 | `17_fmnist_lenet_28` | Fashion-MNIST | 1x28x28 | 20 |
+| 18 | `18_svhn_cnn3_32` | SVHN | 3x32x32 | 20 |
+| 19 | `19_gtsrb_cnn3_32` | GTSRB (43 classes) | 3x32x32 | 20 |
+| 20 | `20_har_cnn1_1x128` | UCI-HAR (motion sensors, 6 classes) | 9x1x128 | 20 |
+| 21 | `21_mnist_mlp_28` | MNIST, fully connected (no convolutions) | 1x28x28 | 20 |
+
+Jars 15-21 were added later (`benchmarks/small.py`); 14 is the Stage 1 test only and is never reused.
+The session runs 01-13 and 15-21 in number order: 20 jars, about 1 h 40 of running on a Nokia 6600i.
+
 **Stage 1 (before the session):** `06_pets_s4_304`, then `14_pets_s4_320`; stop at the first Out of memory.
 If 304 fails, sizes are reduced to estimates of 1,700 KB or less, once, before the session.
 
