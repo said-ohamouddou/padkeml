@@ -596,7 +596,7 @@ public final class TryIt implements CommandListener {
                 + "\n  ],\n  " + fields + "\n}\n";
         source = null;                          // saved once: a later failure outside a try is not logged
         try {
-            String url = Saver.save(bench.name, "_try", text);
+            String url = Saver.save(bench.name, "_try", text, bench.phoneFolder);
             return "Saved: " + url.substring(url.lastIndexOf('/') + 1);
         } catch (Throwable e) {
             return "Not saved: " + e.getMessage();

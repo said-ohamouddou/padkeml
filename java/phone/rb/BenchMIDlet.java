@@ -201,7 +201,7 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
             return "No file access on this phone: copy the numbers from 'Show file'.";
         }
         try {
-            return "Saved: " + Saver.save(bench.name, bench.results);
+            return "Saved: " + Saver.save(bench.name, "", bench.results, bench.phoneFolder);
         } catch (Throwable e) {
             return "Not saved (" + e.getMessage() + "). Use 'Save again' or 'Show file'.";
         }

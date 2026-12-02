@@ -46,6 +46,8 @@ public final class Bench {
     public int[] inputShape;
     /** "Try it" (export(photo=...)): photo pixels become inputs as (p / 255 - mean) / std; null = no Try it. */
     public float[] photoMean, photoStd;
+    /** Save files in <card>/retrobench/<phone model>/ (export(phone_folder=True)), else next to it. */
+    public boolean phoneFolder = true;
 
     /** After run(): the results file (JSON), and a few lines for the screen. */
     public String results;
@@ -85,6 +87,7 @@ public final class Bench {
         else if (k.equals("input_shape")) inputShape = ints(v);
         else if (k.equals("photo_mean")) photoMean = floats(v);
         else if (k.equals("photo_std")) photoStd = floats(v);
+        else if (k.equals("phone_folder")) phoneFolder = !v.equals("0");
     }
 
     /** The comma-separated items of a setting, trimmed. */

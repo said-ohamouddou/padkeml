@@ -98,7 +98,7 @@ def _to_numpy(x, what):
 def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | None = None,
            runs: int = 5, warmup: int = 1, profile_reps: int = 5, weights: str = "float32",
            input_dtype: str = "uint8", max_outputs: int = 100, embed_reference: str = "auto",
-           check_tolerance: float = 1e-3, class_names=None, photo=None) -> ExportResult:
+           check_tolerance: float = 1e-3, class_names=None, photo=None, phone_folder: bool = True) -> ExportResult:
     """Exports `model` and a small batch of `inputs` into a benchmark jar for Java ME phones.
 
     Args:
@@ -123,6 +123,9 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
             inputs as (pixel / 255 - mean) / std per channel, as torchvision's Normalize, after a
             centre crop to the input's shape (retrobench.prepare_photo does exactly the same on
             the PC). Use the mean and std the model was trained with.
+        phone_folder: save the results file (and Try it logs) in <memory card>/retrobench/<phone model>/,
+            the model as the phone names itself (e.g. Nokia6600i-1c), so one card can collect several
+            phones' results; False: at the top of the memory card.
     """
     if embed_reference not in ("auto", "full", "top1", "none"):
         raise ValueError("embed_reference must be 'auto', 'full', 'top1' or 'none'")
@@ -188,7 +191,7 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "profile_reps": profile_reps, "max_outputs": max_outputs,
         "input_shape": ",".join(str(int(d)) for d in x.shape[1:]),
         "model_parts": len(parts["model.bin"]), "inputs_parts": len(parts["inputs.bin"]),
-        "ref_parts": len(parts.get("ref.bin", ())),
+        "ref_parts": len(parts.get("ref.bin", ())), "phone_folder": int(bool(phone_folder)),
         # float32 values written exactly, so the phone parses the same numbers prepare_photo uses
         **({"photo_mean": ",".join(repr(float(np.float32(v))) for v in photo["mean"]),
             "photo_std": ",".join(repr(float(np.float32(v))) for v in photo["std"])} if photo else {}),

@@ -584,3 +584,12 @@ def test_parity_catches_one_wrong_weight(tmp_path):
     rep = retrobench.verify(good)
     assert not rep.parity()["ok"] and "MISMATCH" in str(rep)
     assert 1e-5 < rep.parity()["max_rel_diff"] < 1e-2
+
+
+def test_phone_folder_option_in_the_config(tmp_path):
+    model = nn.Sequential(nn.Flatten(), nn.Linear(4, 2))
+    for flag, expected in ((None, "phone_folder=1"), (True, "phone_folder=1"), (False, "phone_folder=0")):
+        kw = {} if flag is None else {"phone_folder": flag}
+        res = retrobench.export(model, torch.randn(2, 4), out_dir=tmp_path / str(flag), name="t", **kw)
+        with zipfile.ZipFile(res.jar) as z:
+            assert expected in z.read("bench.cfg").decode().splitlines()

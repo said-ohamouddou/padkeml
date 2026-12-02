@@ -74,8 +74,11 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    Allow file access when the phone asks.
 
 4. **Run.** Open the app, press **Start**, leave the phone alone until it finishes. The
-   results page opens by itself, and the results file `rb_<name>_<number>.json` is saved to the
-   memory card (or the phone memory).
+   results page opens by itself, and the results file `rb_<name>_<number>.json` is saved on the
+   memory card in `retrobench/<phone model>/` (e.g. `retrobench/Nokia6600i-1c/`, the name the phone
+   gives itself), so one card can collect the results of several phones. A phone that cannot make
+   folders saves at the top of the card (or in the phone memory). `phone_folder=False` saves at the
+   top of the card.
 
    <img src="docs/screenshots/results-page.png" width="240" align="right"
         alt="Results page: top-1 97%, median time, parity OK, heap; a 4 by 3 grid of digits with the predicted class under each, one wrong in red">
@@ -229,6 +232,7 @@ one tensor.
 | `embed_reference` | `"auto"` | PC outputs in the jar for the on-phone check: `"full"`, `"top1"` (agreement only), `"none"`; auto = full when N × classes ≤ 20000 |
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
+| `phone_folder` | `True` | save the results file and Try it logs in `retrobench/<phone model>/` on the memory card; `False`: at its top |
 | `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see *Try it* above |
 
 ## Choosing the image size and the number of inputs

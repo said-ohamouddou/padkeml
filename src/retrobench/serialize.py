@@ -23,7 +23,8 @@ ref.bin (optional): int magic "RBR1", int n, int k, byte full, int top1[n], [flo
 classes.bin (optional): int count, then count names as Java modified-UTF-8 strings (DataInputStream.readUTF)
 
 bench.cfg: key=value lines (name, model_id, runs, warmup, profile_reps, max_outputs, input_shape=C,H,W,
-    model_parts, inputs_parts, ref_parts, and for "Try it" photo_mean and photo_std: comma-separated floats)
+    model_parts, inputs_parts, ref_parts, phone_folder (1 or 0), and for "Try it" photo_mean and photo_std:
+    comma-separated floats)
 
 inputs.bin (version 1)
     int magic "RBI1", int version, int count, int size, int channels, byte dtype (0 float32 | 1 uint8)

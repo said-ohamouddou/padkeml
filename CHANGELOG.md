@@ -2,6 +2,9 @@
 
 ## 0.3.0 (unreleased)
 
+* **One folder per phone.** Results files and Try it logs are saved in `retrobench/<phone model>/` on
+  the memory card (the model as the phone names itself, e.g. `Nokia6600i-1c`), so one card can collect
+  several phones' results. `export(..., phone_folder=False)` keeps the old place, the top of the card.
 * **Try it: the camera and photos.** `export(..., photo=dict(mean=..., std=...))` lets an image model's
   jar classify a camera snapshot or a photo from the memory card after the benchmark, showing the top
   classes, what the model saw and how long it took. Memory is checked before every picture. The phone's
