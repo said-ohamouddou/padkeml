@@ -9,12 +9,12 @@
 
 from ._version import __version__
 from .convert import UnsupportedModelError
-from .export import ConversionCheckError, ExportResult, export, sample
+from .export import ConversionCheckError, ExportResult, ModelTooBigError, export, sample
 from .photo import prepare_photo
 from .report import Report, ResultsFormatError, report
 from .runner import JavaNotFoundError, emulate, verify
 
 __all__ = [
     "__version__", "export", "sample", "prepare_photo", "verify", "emulate", "report", "Report", "ExportResult",
-    "UnsupportedModelError", "ConversionCheckError", "ResultsFormatError", "JavaNotFoundError",
+    "UnsupportedModelError", "ConversionCheckError", "ModelTooBigError", "ResultsFormatError", "JavaNotFoundError",
 ]

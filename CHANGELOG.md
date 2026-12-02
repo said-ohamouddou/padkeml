@@ -2,6 +2,10 @@
 
 ## 0.3.0 (unreleased)
 
+* **Far too big models are refused.** When the memory estimate is more than twice the limit of old
+  phones (about 3.7 MB), `export()` raises `ModelTooBigError` (saying whether the weights or the
+  activations are too big) and writes no files; `force=True` builds the jar anyway. Between the limit
+  and twice it, it warns as before.
 * **One folder per phone.** Results files and Try it logs are saved in `retrobench/<phone model>/` on
   the memory card (the model as the phone names itself, e.g. `Nokia6600i-1c`), so one card can collect
   several phones' results. `export(..., phone_folder=False)` keeps the old place, the top of the card.

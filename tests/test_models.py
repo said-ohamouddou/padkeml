@@ -191,7 +191,8 @@ def test_torchvision(roundtrip, factory, size):
     for mod in m.modules():                   # make BatchNorm non-trivial
         if isinstance(mod, nn.BatchNorm2d):
             rand_bn(mod)
-    roundtrip(m.eval(), torch.randn(2, 3, size, size), profile_reps=0)
+    # Conversion test: ResNet-18 and EfficientNet-B0 are too big for old phones, hence force=True.
+    roundtrip(m.eval(), torch.randn(2, 3, size, size), profile_reps=0, force=True)
 
 
 def test_unsupported_model_lists_problems(tmp_path):

@@ -26,6 +26,8 @@ JAR_WARN_BYTES = 1024 * 1024
 # Warn when the estimate exceeds what a 2 MB Java heap (e.g. Nokia Series 40) leaves for the benchmark;
 # the estimate is an upper bound, so this keeps a little room for the results page.
 HEAP_WARN_BYTES = 1900 * 1024
+# Above twice that, export() refuses (no Java ME phone of that time can run it) unless force=True.
+HEAP_REFUSE_BYTES = 2 * HEAP_WARN_BYTES
 # The app's own classes and screens, and the one part of a data file that is open while loading.
 HEAP_OVERHEAD_BYTES = 64 * 1024
 APP_BYTES = 28 * 1024
@@ -43,6 +45,10 @@ RESULTS_BYTES_PER_CHAR = 6
 
 class ConversionCheckError(Exception):
     """The exported graph does not reproduce the PyTorch model's outputs (a retrobench bug)."""
+
+
+class ModelTooBigError(Exception):
+    """The benchmark would need more than twice the memory an old phone has (export(force=True) builds it anyway)."""
 
 
 @dataclass
@@ -98,7 +104,8 @@ def _to_numpy(x, what):
 def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | None = None,
            runs: int = 5, warmup: int = 1, profile_reps: int = 5, weights: str = "float32",
            input_dtype: str = "uint8", max_outputs: int = 100, embed_reference: str = "auto",
-           check_tolerance: float = 1e-3, class_names=None, photo=None, phone_folder: bool = True) -> ExportResult:
+           check_tolerance: float = 1e-3, class_names=None, photo=None, phone_folder: bool = True,
+           force: bool = False) -> ExportResult:
     """Exports `model` and a small batch of `inputs` into a benchmark jar for Java ME phones.
 
     Args:
@@ -126,6 +133,8 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         phone_folder: save the results file (and Try it logs) in <memory card>/retrobench/<phone model>/,
             the model as the phone names itself (e.g. Nokia6600i-1c), so one card can collect several
             phones' results; False: at the top of the memory card.
+        force: build the jar even when the memory estimate is more than twice the limit of old phones
+            (about 3.7 MB); without it, export() raises ModelTooBigError and writes no files.
     """
     if embed_reference not in ("auto", "full", "top1", "none"):
         raise ValueError("embed_reference must be 'auto', 'full', 'top1' or 'none'")
@@ -197,16 +206,6 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
             "photo_std": ",".join(repr(float(np.float32(v))) for v in photo["std"])} if photo else {}),
     })
 
-    jar = out_dir / f"{name.replace(' ', '_')}.jar"
-    jad = jar.with_suffix(".jad")
-    files = {"bench.cfg": cfg.encode()}
-    for content in parts.values():
-        files.update(content)
-    if class_names is not None:
-        files["classes.bin"] = serialize.class_names_bytes(class_names)
-    jar_size = build_jar(jar, name, files)
-    build_jad(jad, name, jar.name, jar_size)
-
     def acc(out):
         if y is None:
             return None
@@ -233,11 +232,7 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
     fixed_heap = params * 4 + plan["buffer_floats"] * 4 + overhead
     heap_per_input = per_input + ref_per_input + results_per_input
     heap = fixed_heap + n * heap_per_input
-    warn = []
-    if jar_size > JAR_WARN_BYTES:
-        warn.append(f"the jar is {jar_size / 1024:.0f} KB; the limit depends on the phone (a Nokia 6600i installs "
-                    "4 MB, some older phones refuse jars over 1 MB or less): try it, or make the jar smaller "
-                    "with weights='int8' or fewer inputs")
+    heap_msg = None
     if heap > HEAP_WARN_BYTES:
         msg = (f"the benchmark needs ~{heap / 1024:.0f} KB of Java heap (weights {params * 4 / 1024:.0f} KB, "
                f"activations {plan['buffer_floats'] * 4 / 1024:.0f} KB, inputs {inputs_heap / 1024:.0f} KB, results {n * results_per_input / 1024:.0f} KB); "
@@ -252,7 +247,29 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         elif fit < 1:
             msg += (". Even one input does not fit: make the input smaller, or shrink it early in the model "
                     "(e.g. a stride-2 first layer or fewer channels in it), which makes the activations smaller")
-        warn.append(msg)
+        heap_msg = msg
+    if heap > HEAP_REFUSE_BYTES and not force:
+        raise ModelTooBigError(
+            f"{heap_msg}. Not exported: that is more than twice the {HEAP_WARN_BYTES // 1024} KB limit, so no "
+            "old phone can run it. export(..., force=True) builds the jar anyway.")
+
+    jar = out_dir / f"{name.replace(' ', '_')}.jar"
+    jad = jar.with_suffix(".jad")
+    files = {"bench.cfg": cfg.encode()}
+    for content in parts.values():
+        files.update(content)
+    if class_names is not None:
+        files["classes.bin"] = serialize.class_names_bytes(class_names)
+    jar_size = build_jar(jar, name, files)
+    build_jad(jad, name, jar.name, jar_size)
+
+    warn = []
+    if jar_size > JAR_WARN_BYTES:
+        warn.append(f"the jar is {jar_size / 1024:.0f} KB; the limit depends on the phone (a Nokia 6600i installs "
+                    "4 MB, some older phones refuse jars over 1 MB or less): try it, or make the jar smaller "
+                    "with weights='int8' or fewer inputs")
+    if heap_msg:
+        warn.append(heap_msg)
     for w in warn:
         warnings.warn(w, stacklevel=2)
 
@@ -291,4 +308,4 @@ def sample(dataset, n: int = 50, seed: int = 0):
     return torch.stack([torch.as_tensor(v) for v in xs]), torch.as_tensor(ys)
 
 
-__all__ = ["export", "sample", "ExportResult", "UnsupportedModelError", "ConversionCheckError"]
+__all__ = ["export", "sample", "ExportResult", "UnsupportedModelError", "ConversionCheckError", "ModelTooBigError"]

@@ -529,7 +529,7 @@ def test_results_text_bound_covers_real_files():
 def test_many_inputs_are_limited_by_the_results_text(tmp_path):
     """Small inputs, many of them with many outputs: the results text is what does not fit."""
     with pytest.warns(UserWarning, match="results .* KB.*inputs fit"):
-        res = retrobench.export(nn.Linear(4, 100), torch.randn(1500, 4), out_dir=tmp_path, profile_reps=0)
+        res = retrobench.export(nn.Linear(4, 100), torch.randn(1500, 4), out_dir=tmp_path, profile_reps=0, force=True)
     i = res.info
     assert i["results_heap_bytes"] > 10 * i["inputs_heap_bytes"]
 
@@ -593,3 +593,21 @@ def test_phone_folder_option_in_the_config(tmp_path):
         res = retrobench.export(model, torch.randn(2, 4), out_dir=tmp_path / str(flag), name="t", **kw)
         with zipfile.ZipFile(res.jar) as z:
             assert expected in z.read("bench.cfg").decode().splitlines()
+
+
+def test_far_too_big_model_refused_unless_forced(tmp_path):
+    big = nn.Sequential(nn.Flatten(), nn.Linear(1024, 1024), nn.ReLU(), nn.Linear(1024, 10))     # ~4.2 MB of weights
+    with pytest.raises(retrobench.ModelTooBigError, match="more than twice") as e:
+        retrobench.export(big, torch.randn(1, 1024), out_dir=tmp_path / "a", name="big")
+    assert "fewer parameters" in str(e.value) and "force=True" in str(e.value)
+    assert not list((tmp_path / "a").glob("*"))                                        # nothing written
+    with pytest.warns(UserWarning, match="Java heap"):
+        res = retrobench.export(big, torch.randn(1, 1024), out_dir=tmp_path / "b", name="big", force=True)
+    assert res.jar.exists() and res.info["heap_estimate_bytes"] > 2 * 1900 * 1024
+
+
+def test_over_the_limit_but_under_twice_only_warns(tmp_path):
+    mid = nn.Sequential(nn.Flatten(), nn.Linear(1024, 600), nn.ReLU(), nn.Linear(600, 10))       # ~2.4 MB of weights
+    with pytest.warns(UserWarning, match="Java heap"):
+        res = retrobench.export(mid, torch.randn(1, 1024), out_dir=tmp_path, name="mid")
+    assert res.jar.exists() and 1900 * 1024 < res.info["heap_estimate_bytes"] <= 2 * 1900 * 1024

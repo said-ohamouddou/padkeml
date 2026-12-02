@@ -64,7 +64,9 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    ```
    Export checks that the converted graph reproduces PyTorch's outputs (it raises
    `ConversionCheckError` otherwise) and warns when the jar or the memory estimate is likely
-   too big for older phones.
+   too big for older phones. A model that would need more than twice their memory (e.g. VGG16:
+   about 550 MB) is refused with `ModelTooBigError`, which says what is too big; `force=True`
+   builds it anyway.
 
 2. **Check on the PC (optional, needs Java).** `retrobench verify bench` runs the jar's own
    Java code on your computer and compares every output with the reference.
@@ -232,6 +234,7 @@ one tensor.
 | `embed_reference` | `"auto"` | PC outputs in the jar for the on-phone check: `"full"`, `"top1"` (agreement only), `"none"`; auto = full when N × classes ≤ 20000 |
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
+| `force` | `False` | build the jar even when the memory estimate is more than twice the limit of old phones (about 3.7 MB); otherwise `export()` raises `ModelTooBigError` and writes no files |
 | `phone_folder` | `True` | save the results file and Try it logs in `retrobench/<phone model>/` on the memory card; `False`: at its top |
 | `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see *Try it* above |
 
