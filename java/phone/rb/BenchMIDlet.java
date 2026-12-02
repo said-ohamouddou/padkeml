@@ -82,7 +82,11 @@ public class BenchMIDlet extends MIDlet implements CommandListener, Bench.Listen
             showResults();
         } else if (c == showAll) {
             Form all = new Form("Results");
-            all.append(bench.results);
+            try {
+                all.append(bench.results);
+            } catch (OutOfMemoryError e) {
+                all.append("Not enough memory to show the file here; it is saved on the phone.");
+            }
             all.addCommand(back);
             all.setCommandListener(this);
             display.setCurrent(all);

@@ -223,10 +223,8 @@ class Report:
                 return int(self.meta[k])
             except (KeyError, ValueError):
                 return None
-        total, start, loaded = num("heap_total"), num("heap_free_start"), num("heap_free_loaded")
+        loaded = num("heap_free_loaded")
         model = num("heap_model_bytes")
-        if model is None and start is not None and loaded is not None:
-            model = start - loaded
         info = self.export_info or {}
         # The least the model + inputs can take: the phone stores weights (and activations) as floats.
         minimum = num("heap_model_min_bytes")
@@ -236,7 +234,7 @@ class Report:
         # All the heap in use once the model and inputs are loaded (app included). Older jars opened
         # their data files before the first reading; on phones that hold opened files in the heap the freed
         # copies then hide the model's growth, but not this figure.
-        total_loaded = num("heap_total_loaded") or total
+        total_loaded = num("heap_total_loaded")
         used = total_loaded - loaded if total_loaded is not None and loaded is not None else None
         return {"heap_total_bytes": total_loaded,
                 "heap_used_bytes": used,
@@ -261,12 +259,7 @@ class Report:
 
     def parity(self) -> dict | None:
         """How closely the phone's outputs match the exported model run in float64 on the PC."""
-        if self.outputs is None and self.top5 is None:      # no output values (files rebuilt from 0.2 QR codes)
-            res = self._phone_parity()
-            if res is not None and self.reference is not None:
-                res["agree_with_pytorch"] = float((self.preds == self.reference["torch_outputs"].argmax(1)).mean())
-            return res
-        if self.reference is None:
+        if self.reference is None or (self.outputs is None and self.top5 is None):
             return self._phone_parity()
         ref = self.reference["export_outputs"]
         torch_out = self.reference["torch_outputs"]
@@ -295,8 +288,6 @@ class Report:
             row = dict(l)
             row["share"] = l["ms_per_run"] / total
             o = ops.get(l["index"])
-            if o and not row["name"]:                 # files rebuilt from 0.2 QR codes carry no names
-                row["name"], row["kind"] = o["name"], o["kind"]
             if o:
                 row["macs"] = o["macs"]
                 row["params"] = o["params"]

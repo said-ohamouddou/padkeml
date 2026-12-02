@@ -12,6 +12,9 @@ examples/data/
 # Written again by `retrobench verify`
 examples/bench*/desktop_results.*
 
+# Benchmark jars and trained weights (benchmarks/*.py)
+bench/
+
 # Editors
 .idea/
 .vscode/

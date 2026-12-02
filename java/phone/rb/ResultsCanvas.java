@@ -94,7 +94,7 @@ final class ResultsCanvas extends Canvas implements CommandListener {
             "Input " + bench.shapeText() + ", batch " + Bench.BATCH + ", " + bench.n + " x " + bench.runs + " runs",
             "Median " + bench.medianMs + " ms, first " + bench.firstRun + " ms",
             parity(),
-            memory(),
+            bench.memoryText(true),
         };
         int headerH = bold.getHeight();
         if (bench.n == 1) {
@@ -321,16 +321,9 @@ final class ResultsCanvas extends Canvas implements CommandListener {
     private String parity() {
         if (bench.refAgree < 0) return "No PC reference in the jar";
         if (bench.refMaxRel == bench.refMaxRel) {
-            return "Parity " + (bench.refMaxRel <= 1e-5f ? "OK" : "CHECK") + ", max diff " + sci(bench.refMaxRel);
+            return "Parity " + (bench.refMaxRel <= Bench.PARITY_OK ? "OK" : "CHECK") + ", max diff " + sci(bench.refMaxRel);
         }
         return "Same top-1 as PC " + bench.refAgree + "/" + bench.n;
-    }
-
-    private String memory() {
-        if (bench.memoryMeasured()) {
-            return "Heap " + bench.totalLoaded / 1024 + " KB, model " + bench.modelBytes / 1024 + " KB";
-        }
-        return "Heap " + bench.totalLoaded / 1024 + " KB, model needs >= " + bench.modelMinBytes / 1024 + " KB";
     }
 
     /** 2.3E-7 style: two significant digits (CLDC has no String.format). */

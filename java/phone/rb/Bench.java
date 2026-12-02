@@ -30,6 +30,9 @@ public final class Bench {
     /** Version of the JSON results file (version 1 was the older plain-text file). */
     public static final int RESULTS_VERSION = 2;
 
+    /** Largest relative difference to the PC's outputs that counts as the same result (report.py: PARITY_TOLERANCE). */
+    static final float PARITY_OK = 1e-5f;
+
     // Settings from bench.cfg.
     public String name = "model";
     public String modelId = "";
@@ -105,8 +108,7 @@ public final class Bench {
     int[][] topClass;
     float[][] topProb;
     private long[] layerMs;
-    long loadMs, firstRun, totalLoaded, usedLoaded, modelBytes, modelMinBytes, medianMs, meanMs, minMs, maxMs;
-    private int params;
+    long loadMs, firstRun, totalLoaded, usedLoaded, modelBytes, modelMinBytes, medianMs, meanMs;
 
     /**
      * refIn may be null: then the phone cannot check its outputs against the PC's. The streams are
@@ -123,7 +125,6 @@ public final class Bench {
         Net net = new Net(modelIn);
         modelIn.close();
         loadMs = System.currentTimeMillis() - t0;
-        params = net.paramCount;
         data = new Inputs(inputsIn);
         inputsIn.close();
         if (data.size != net.inputSize) {
@@ -226,9 +227,17 @@ public final class Bench {
         rt.gc();
         long freeEnd = rt.freeMemory();
         listener.progress("Done", 1, 1);
+        // The weights, buffers and the PC's outputs are not needed any more: let the results text use their memory.
+        int paramCount = net.paramCount, outputSize = net.outputSize, opCount = net.opCount;
+        String[] opName = net.opName;
+        int[] opCode = net.opCode;
+        net = null;
+        x = null;
+        refOut = null;
+        refTop1 = null;
 
         // ---- results file (JSON, docs/results-format.md) ----
-        StringBuffer sb = new StringBuffer(1500 + 100 * net.opCount + n * (24 + 8 * runs) + outs.length());
+        StringBuffer sb = new StringBuffer(1500 + 100 * opCount + n * (24 + 8 * runs) + outs.length());
         sb.append("{\n");
         jv(sb, "format", "retrobench-results");
         jn(sb, "version", RESULTS_VERSION);
@@ -245,14 +254,14 @@ public final class Bench {
         jn(sb, "heap_total_loaded", totalLoaded);
         jn(sb, "heap_model_bytes", modelBytes);
         jn(sb, "heap_model_min_bytes", modelMinBytes);
-        jn(sb, "params", net.paramCount);
+        jn(sb, "params", paramCount);
         jn(sb, "load_ms", loadMs);
         jn(sb, "first_run_ms", firstRun);
         jn(sb, "n_inputs", n);
         jn(sb, "runs", runs);
         jn(sb, "warmup", warmup);
         jn(sb, "profile_reps", profileReps);
-        jn(sb, "output_size", net.outputSize);
+        jn(sb, "output_size", outputSize);
         key(sb, "input_shape");
         sb.append('[');
         for (int i = 0; inputShape != null && i < inputShape.length; i++) sb.append(i > 0 ? "," : "").append(inputShape[i]);
@@ -290,13 +299,13 @@ public final class Bench {
         key(sb, "layers");
         sb.append("[\n");
         if (profileReps > 0) {
-            for (int k = 0; k < net.opCount; k++) {
+            for (int k = 0; k < opCount; k++) {
                 sb.append("{\"index\":").append(k).append(",\"name\":");
-                str(sb, net.opName[k]);
+                str(sb, opName[k]);
                 sb.append(",\"kind\":");
-                str(sb, Net.kind(net.opCode[k]));
+                str(sb, Net.kind(opCode[k]));
                 sb.append(",\"ms_total\":").append(layerMs[k]).append(",\"reps\":").append(profileReps)
-                  .append(k < net.opCount - 1 ? "},\n" : "}\n");
+                  .append(k < opCount - 1 ? "},\n" : "}\n");
             }
         }
         sb.append("],\n");
@@ -314,15 +323,9 @@ public final class Bench {
         }
         long[] med = new long[n];
         long sum = 0;
-        minMs = Long.MAX_VALUE;
-        maxMs = 0;
         for (int i = 0; i < n; i++) {
             med[i] = median(times[i]);
-            for (int r = 0; r < runs; r++) {
-                sum += times[i][r];
-                if (times[i][r] < minMs) minMs = times[i][r];
-                if (times[i][r] > maxMs) maxMs = times[i][r];
-            }
+            for (int r = 0; r < runs; r++) sum += times[i][r];
         }
         medianMs = median(med);
         meanMs = sum / Math.max(1, total);
@@ -353,13 +356,21 @@ public final class Bench {
     }
 
     String memoryLine() {
+        return memoryText(false);
+    }
+
+    /** The memory line: long for the main screen, short for the results page. */
+    String memoryText(boolean small) {
         if (memoryMeasured()) {
-            return "Model + inputs: " + modelBytes / 1024 + " KB (heap " + totalLoaded / 1024 + " KB)";
+            return small ? "Heap " + totalLoaded / 1024 + " KB, model " + modelBytes / 1024 + " KB"
+                         : "Model + inputs: " + modelBytes / 1024 + " KB (heap " + totalLoaded / 1024 + " KB)";
         }
         if (usedLoaded >= modelMinBytes) {
-            return "Heap in use: " + usedLoaded / 1024 + " of " + totalLoaded / 1024 + " KB (model + inputs + app)";
+            return small ? "Heap in use " + usedLoaded / 1024 + " of " + totalLoaded / 1024 + " KB"
+                         : "Heap in use: " + usedLoaded / 1024 + " of " + totalLoaded / 1024 + " KB (model + inputs + app)";
         }
-        return "Model + inputs: at least " + modelMinBytes / 1024 + " KB (phone's heap figures unreliable)";
+        return small ? "Heap " + totalLoaded / 1024 + " KB, model needs >= " + modelMinBytes / 1024 + " KB"
+                     : "Model + inputs: at least " + modelMinBytes / 1024 + " KB (phone's heap figures unreliable)";
     }
 
     private int screenUpdates;
@@ -376,7 +387,7 @@ public final class Bench {
         if (refAgree < 0) return "No PC reference in this jar";
         String line = "Same top-1 as PC: " + refAgree + "/" + n;
         if (refMaxRel == refMaxRel) {
-            line += ", max diff " + refMaxRel + (refMaxRel <= 1e-5f ? " OK" : " CHECK");
+            line += ", max diff " + refMaxRel + (refMaxRel <= PARITY_OK ? " OK" : " CHECK");
         }
         return line;
     }

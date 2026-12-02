@@ -116,7 +116,7 @@
   "results_heap_bytes": 132200,
   "heap_per_input_bytes": 2150,
   "heap_estimate_bytes": 550880,
-  "jar_bytes": 286101,
+  "jar_bytes": 281344,
   "output_size": 10,
   "conversion_rel_diff": 1.60760415782911e-07,
   "torch_accuracy": 0.97,

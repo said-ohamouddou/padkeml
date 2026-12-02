@@ -15,6 +15,15 @@
   loading. This works for existing results files: it was "NOT MEASURABLE" before.
 * **Report: the ± of the mean was too small.** It came from the per-input medians, which hide the
   phone's pauses (LeNet on a Nokia 6600i: ± 0.2 ms, now ± 3.1 ms). Medians are unchanged.
+* **Faster convolutions, same results.** The general convolution applies each weight along output rows
+  ("weight-stationary"); every output adds the same terms in the same order, so outputs are bit for bit
+  the same (150 random networks and all example jars). On a PC in interpreter mode it takes 10-32% less
+  time (LeNet, CIFAR-10, Pets 304). Times measured with earlier jars can't be compared with new ones.
+  The 1x1 convolution no longer skips zero weights, so speed no longer depends on weight values.
+* Clean-up: unused fields and QR-code leftovers removed; one parity constant and one memory line on the
+  phone; weights and reference freed before the results text; phone classes built without debug data
+  (about 9% smaller); `export.json` no longer has `torch_accuracy_float_inputs`.
+* `benchmarks/pets.py`: trains and exports the Pets jars of `docs/benchmark-plan.md`.
 * **Parity limit 1e-5** (was 1e-3): a single wrong weight in LeNet gave 7e-4 and passed. Correct runs on a
   Nokia 6600i give about 1e-6 or less.
 * README: how to choose the image size and the number of inputs.

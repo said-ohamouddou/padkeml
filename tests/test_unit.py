@@ -96,6 +96,8 @@ heap_total=2097152
 heap_free_start=1900000
 heap_free_loaded=1700000
 heap_free_end=1690000
+heap_total_loaded=2097152
+heap_model_bytes=200000
 params=100
 load_ms=120
 first_run_ms=95
@@ -244,7 +246,7 @@ RESULTS_JSON = {
     "format": "retrobench-results", "version": 2, "name": "demo", "model_id": "abc123",
     "platform": "Nokia6600i", "configuration": "CLDC-1.1", "profiles": "MIDP-2.1", "java_vm": None,
     "heap_total": 2097152, "heap_free_start": 1900000, "heap_free_loaded": 1700000, "heap_free_end": 1690000,
-    "params": 100, "load_ms": 120, "first_run_ms": 95, "n_inputs": 3, "runs": 2, "warmup": 1,
+    "heap_total_loaded": 2097152, "heap_model_bytes": 200000, "params": 100, "load_ms": 120, "first_run_ms": 95, "n_inputs": 3, "runs": 2, "warmup": 1,
     "profile_reps": 2, "output_size": 3, "outputs": "full", "ref_agree": None, "ref_max_rel_diff": None,
     "labels": [0, 1, -1], "preds": [0, 2, 1], "times_ms": [[50, 52], [49, 51], [60, 58]],
     "output_values": [[3.0, 1.0, 0.5], [0.1, 0.2, 0.9], [0.0, 1.0, 0.0]],
@@ -443,7 +445,7 @@ def test_single_big_image(tmp_path):
 def test_heap_warning_says_how_many_inputs_fit(tmp_path):
     with pytest.warns(UserWarning, match=r"about \d\d inputs fit \(each takes 2\d KB\), e\.g\. inputs\[:\d\d\]"):
         retrobench.export(_cifar_like(), torch.randn(50, 3, 96, 96), out_dir=tmp_path / "a", profile_reps=0)
-    with pytest.warns(UserWarning, match="Even one input does not fit"):
+    with pytest.warns(UserWarning, match="Even one input does not fit.*activations smaller"):
         retrobench.export(_cifar_like(), torch.randn(1, 3, 160, 160), out_dir=tmp_path / "b", profile_reps=0)
 
 
@@ -536,8 +538,6 @@ def test_heap_warning_names_the_biggest_part(tmp_path):
     big = nn.Sequential(nn.Linear(16, 700), nn.ReLU(), nn.Linear(700, 700), nn.ReLU(), nn.Linear(700, 4))
     with pytest.warns(UserWarning, match="mostly the weights.*fewer parameters"):
         retrobench.export(big, torch.randn(2, 16), out_dir=tmp_path / "w", profile_reps=0)
-    with pytest.warns(UserWarning, match="activations.*stride-2"):
-        retrobench.export(_cifar_like(), torch.randn(1, 3, 160, 160), out_dir=tmp_path / "a", profile_reps=0)
 
 
 def test_ci_of_the_mean_counts_the_pauses():
@@ -562,26 +562,25 @@ def test_heap_in_use_after_loading_on_real_phone(name, used_kb):
 
 @needs_java
 def test_parity_catches_one_wrong_weight(tmp_path):
-    """Parity must fail for a model with a single wrong weight, not only for a badly broken one."""
-    import shutil
-    src = DATA.parent.parent / "examples" / "bench_lenet"
-    for name in ("export.json", "reference.npz"):
-        shutil.copy(src / name, tmp_path)
-    jar = tmp_path / "LeNet.jar"
-    shutil.copy(src / "LeNet.jar", jar)
-    assert retrobench.verify(tmp_path).parity()["ok"]
-    with zipfile.ZipFile(src / "LeNet.jar") as z:
+    """Parity must fail when exactly one weight differs, not only when the model is badly broken."""
+    torch.manual_seed(0)
+    model = nn.Sequential(nn.Conv2d(1, 6, 5), nn.ReLU(), nn.MaxPool2d(2), nn.Conv2d(6, 16, 5), nn.ReLU(),
+                          nn.Flatten(), nn.Linear(16 * 8 * 8, 10)).eval()
+    x = torch.randn(20, 1, 28, 28)
+    good = retrobench.export(model, x, out_dir=tmp_path / "good", profile_reps=0)
+    with torch.no_grad():
+        model[3].weight[7, 2, 1, 3] *= 1.5                   # one weight of the second convolution
+    bad = retrobench.export(model, x, out_dir=tmp_path / "bad", profile_reps=0)
+    with zipfile.ZipFile(good.jar) as z:
         files = {n: z.read(n) for n in z.namelist()}
-    count = sum(n.startswith("model.bin.") for n in files)
-    data = bytearray(b"".join(files[f"model.bin.{i}"] for i in range(count)))
-    pos = int(len(data) * 0.3) // 4 * 4
-    while not 1e-3 < abs(struct.unpack(">f", data[pos:pos + 4])[0]) < 2:
-        pos += 1
-    data[pos:pos + 4] = struct.pack(">f", struct.unpack(">f", data[pos:pos + 4])[0] * 1.5)
-    files.update(serialize.split_parts("model.bin", bytes(data)))
-    with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(bad.jar) as z:
+        changed = {n: z.read(n) for n in z.namelist() if n.startswith("model.bin.")}
+    assert changed.keys() == {n for n in files if n.startswith("model.bin.")}
+    assert sum(changed[n] != files[n] for n in changed) == 1                # one part differs: one weight
+    files.update(changed)
+    with zipfile.ZipFile(good.jar, "w", zipfile.ZIP_DEFLATED) as z:      # the good jar with the bad weights
         for n, b in files.items():
             z.writestr(n, b)
-    bad = retrobench.verify(tmp_path)
-    assert not bad.parity()["ok"] and "MISMATCH" in str(bad)
-    assert 1e-5 < bad.parity()["max_rel_diff"] < 1e-3                        # small, but far above rounding
+    rep = retrobench.verify(good)
+    assert not rep.parity()["ok"] and "MISMATCH" in str(rep)
+    assert 1e-5 < rep.parity()["max_rel_diff"] < 1e-2

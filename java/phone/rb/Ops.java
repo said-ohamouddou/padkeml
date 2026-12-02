@@ -30,7 +30,6 @@ final class Ops {
                 int wb = oc * inC;
                 for (int ic = 0; ic < inC; ic++) {
                     float wv = w[wb + ic];
-                    if (wv == 0f) continue;
                     int ib = ic * plane;
                     for (int i = 0; i < plane; i++) out[ob + i] += wv * in[ib + i];
                 }
@@ -38,32 +37,43 @@ final class Ops {
             return;
         }
 
+        // Weight by weight ("weight-stationary"): each weight is loaded once and applied along output rows.
+        // Every output still adds bias, then its terms in (ic, ky, kx) order, skipping padding, so the
+        // float results are the same as summing per output.
         for (int oc = 0; oc < outC; oc++) {
             int icStart = (oc / ocg) * icg;
             int wOc = oc * icg * kk;
             float bias = hasBias ? b[oc] : 0f;
             int ob = oc * oplane;
-            for (int oy = 0; oy < oh; oy++) {
-                int iy0 = oy * sh - ph;
-                int kyS = iy0 >= 0 ? 0 : (-iy0 + dh - 1) / dh;
-                int kyE = h - 1 - iy0 < 0 ? 0 : Math.min(kh, (h - 1 - iy0) / dh + 1);
-                for (int ox = 0; ox < ow; ox++) {
-                    int ix0 = ox * sw - pw;
-                    int kxS = ix0 >= 0 ? 0 : (-ix0 + dw - 1) / dw;
-                    int kxE = wd - 1 - ix0 < 0 ? 0 : Math.min(kw, (wd - 1 - ix0) / dw + 1);
-                    float s = bias;
-                    for (int ic = 0; ic < icg; ic++) {
-                        int ib = (icStart + ic) * plane + ix0;
-                        int wb = wOc + ic * kk;
-                        for (int ky = kyS; ky < kyE; ky++) {
-                            int row = ib + (iy0 + ky * dh) * wd;
-                            int wr = wb + ky * kw;
-                            for (int kx = kxS; kx < kxE; kx++) {
-                                s += w[wr + kx] * in[row + kx * dw];
+            for (int i = 0; i < oplane; i++) out[ob + i] = bias;
+            for (int ic = 0; ic < icg; ic++) {
+                int ib = (icStart + ic) * plane;
+                int wb = wOc + ic * kk;
+                for (int ky = 0; ky < kh; ky++) {
+                    int offY = ky * dh - ph;                      // input row = oy * sh + offY
+                    int lastY = h - 1 - offY;
+                    if (lastY < 0) continue;
+                    int oy0 = offY >= 0 ? 0 : (-offY + sh - 1) / sh;
+                    int oy1 = Math.min(oh - 1, lastY / sh);
+                    for (int kx = 0; kx < kw; kx++) {
+                        int offX = kx * dw - pw;                  // input column = ox * sw + offX
+                        int lastX = wd - 1 - offX;
+                        if (lastX < 0) continue;
+                        int ox0 = offX >= 0 ? 0 : (-offX + sw - 1) / sw;
+                        int ox1 = Math.min(ow - 1, lastX / sw);
+                        if (ox0 > ox1) continue;
+                        float wv = w[wb + ky * kw + kx];
+                        for (int oy = oy0; oy <= oy1; oy++) {
+                            int o = ob + oy * ow + ox0;
+                            int end = o + (ox1 - ox0);
+                            int ii = ib + (oy * sh + offY) * wd + ox0 * sw + offX;
+                            if (sw == 1) {
+                                for (; o <= end; o++, ii++) out[o] += wv * in[ii];
+                            } else {
+                                for (; o <= end; o++, ii += sw) out[o] += wv * in[ii];
                             }
                         }
                     }
-                    out[ob + oy * ow + ox] = s;
                 }
             }
         }

@@ -201,7 +201,8 @@ minimum and try bigger models.
 **2. Find the largest image.** The memory needed, in bytes (default `input_dtype="uint8"`), is
 
 ```text
-memory = 4 x parameters + 4 x activation floats + 64 KB        (weights, network buffers, app and loading)
+memory = 4 x parameters + 4 x activation floats + 64 KB        (weights, network buffers, app and loading;
+                                                                export() uses more above 46 layers)
        + N x ( C x H x W                                       (one stored input)
              + 4 x (outputs + 1)                               (the PC's outputs)
              + 6 x (27 + 8 x runs + 13 x outputs)              (results text, for up to max_outputs outputs)

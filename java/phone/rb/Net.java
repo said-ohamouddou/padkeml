@@ -124,7 +124,6 @@ public final class Net {
         return code > 0 && code < KIND.length ? KIND[code] : "?";
     }
 
-    /** Runs the network. The result is the output slot itself: copy it if you keep it. */
     /**
      * The network's own input buffer. Writing an input straight into it saves a copy of the input
      * (which matters for big images); it must be filled again before every run, because later
@@ -134,6 +133,7 @@ public final class Net {
         return slots[inputSlot];
     }
 
+    /** Runs the network. The result is the output slot itself: copy it if you keep it. */
     public float[] run(float[] input) {
         if (input != slots[inputSlot]) System.arraycopy(input, 0, slots[inputSlot], 0, inputSize);
         for (int k = 0; k < opCount; k++) exec(k);

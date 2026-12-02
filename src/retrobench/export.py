@@ -147,8 +147,6 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
     with torch.no_grad():
         g = convert(m, torch.from_numpy(seen[:1]).float())
         torch_out = m(torch.from_numpy(seen).float()).reshape(n, -1).double().numpy()
-        torch_out_exact = (m(torch.from_numpy(x).float()).reshape(n, -1).double().numpy()
-                           if input_dtype != "float32" else torch_out)
 
     out_size = int(g.values[g.output].size)
     if class_names is not None:
@@ -258,7 +256,6 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "output_size": out_size, "class_names": class_names,
         "conversion_rel_diff": rel,
         "torch_accuracy": acc(torch_out),
-        "torch_accuracy_float_inputs": acc(torch_out_exact),
         "export_accuracy": acc(ir_out),
         "warnings": warn, "embedded_reference": mode,
         "jar": jar.name, "jad": jad.name,

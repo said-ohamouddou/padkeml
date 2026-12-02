@@ -59,7 +59,7 @@ def main():
         classes = tmp / "classes"
         classes.mkdir()
         sources = sorted(PHONE_SRC.rglob("*.java"))
-        run([jdk / "bin" / "javac", "-source", "1.3", "-target", "1.3", "-nowarn", "-Xlint:-options",
+        run([jdk / "bin" / "javac", "-source", "1.3", "-target", "1.3", "-g:none", "-nowarn", "-Xlint:-options",
              "-encoding", "UTF-8", "-bootclasspath", os.pathsep.join(map(str, api)), "-d", classes, *sources])
 
         raw = tmp / "raw.jar"

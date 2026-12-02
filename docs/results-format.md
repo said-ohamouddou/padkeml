@@ -19,15 +19,15 @@ NaN or infinite outputs, which JSON does not allow.
 "profiles": "MIDP-2.1",
 "java_vm": null,
 "heap_total": 2097152,
-"heap_free_start": 1748172,
-"heap_free_loaded": 1724144,
-"heap_free_end": 1687356,
+"heap_free_start": 2070036,
+"heap_free_loaded": 1719676,
+"heap_free_end": 1671448,
 "heap_total_loaded": 2097152,
-"heap_model_bytes": 24028,
+"heap_model_bytes": 350360,
 "heap_model_min_bytes": 348744,
 "params": 61706,
-"load_ms": 130,
-"first_run_ms": 344,
+"load_ms": 390,
+"first_run_ms": 342,
 "n_inputs": 100,
 "runs": 5,
 "warmup": 2,
@@ -37,7 +37,7 @@ NaN or infinite outputs, which JSON does not allow.
 "batch_size": 1,
 "outputs": "full",
 "ref_agree": 100,
-"ref_max_rel_diff": 2.3355449E-7,
+"ref_max_rel_diff": 2.3355449e-07,
 "timing": "isolated",
 "loader": "parts",
 "screen_updates": 37,
@@ -115,12 +115,11 @@ load_ms=<time to read model.bin>
 first_run_ms=<the very first inference>
 n_inputs=<N>  runs=<R>  warmup=<W>  profile_reps=<P>   (one per line)
 output_size=<K>
-outputs=full|top5|none          none: rebuilt from 0.2 QR codes (no output values)
+outputs=full|top5
 ref_agree=<inputs whose top-1 matches the PC's>          (empty if no ref.bin)
 ref_max_rel_diff=<max |phone - PC| / max |PC| on the phone>  (empty unless full ref.bin)
 timing=isolated                 0.2+: no screen redraw during timed runs (see below)
 screen_updates=<count>          0.2+: progress updates, all outside the timed runs
-source=qr                       only in files rebuilt from 0.2 QR codes
 [runs]
 <i>,<label or -1>,<predicted class>,<ms run 1> <ms run 2> ... <ms run R>
 [outputs]

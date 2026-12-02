@@ -120,7 +120,7 @@
   "results_heap_bytes": 1210,
   "heap_per_input_bytes": 197862,
   "heap_estimate_bytes": 1410254,
-  "jar_bytes": 233366,
+  "jar_bytes": 228609,
   "output_size": 10,
   "class_names": [
     "airplane",
