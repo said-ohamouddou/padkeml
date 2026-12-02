@@ -11,12 +11,12 @@ from pathlib import Path
 import torch
 import torchvision
 
-import retrobench
+import keypadml
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCH = ROOT / "bench"
 
-# docs/benchmark-plan.md: the same for every jar. Passed explicitly, so a change of retrobench's defaults
+# docs/benchmark-plan.md: the same for every jar. Passed explicitly, so a change of keypadml's defaults
 # cannot change the jars.
 SETTINGS = dict(runs=5, warmup=1, profile_reps=1, weights="float32", input_dtype="uint8")
 
@@ -37,22 +37,22 @@ def provenance() -> dict:
             return None
     scripts = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in sorted((ROOT / "benchmarks").glob("*.py"))}
     return {"git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain", "--", "benchmarks", "src", "java")),
-            "scripts_sha256": scripts, "argv": sys.argv, "retrobench": retrobench.__version__,
+            "scripts_sha256": scripts, "argv": sys.argv, "keypadml": keypadml.__version__,
             "torch": torch.__version__, "torchvision": torchvision.__version__, "python": platform.python_version()}
 
 
 def export_and_record(model, x, y, out: Path, name: str, class_names, record: dict, photo=None):
     """Exports the jar with SETTINGS, checks it on the PC (if Java is installed) and writes train.json.
     photo: dict(mean, std) of the training normalisation, for the phone's "Try it" (image jars only)."""
-    res = retrobench.export(model.cpu().eval(), x, y, out_dir=out, name=name, class_names=class_names, photo=photo,
+    res = keypadml.export(model.cpu().eval(), x, y, out_dir=out, name=name, class_names=class_names, photo=photo,
                             **SETTINGS)
     print(res)
     record = dict(record, jar=name, model_id=res.info["model_id"], settings=SETTINGS, photo=photo,
                   provenance=provenance())
     (out / "train.json").write_text(json.dumps(record, indent=2))
     try:
-        print(retrobench.verify(res))
-    except retrobench.JavaNotFoundError:
+        print(keypadml.verify(res))
+    except keypadml.JavaNotFoundError:
         print("(Java not installed: the jar was not checked on the PC)")
     return res
 

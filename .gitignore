@@ -9,7 +9,7 @@ dist/
 # Datasets downloaded by the examples (MNIST, CIFAR-10)
 examples/data/
 
-# Written again by `retrobench verify`
+# Written again by `keypadml verify`
 examples/bench*/desktop_results.*
 
 # Benchmark jars and trained weights (benchmarks/*.py)

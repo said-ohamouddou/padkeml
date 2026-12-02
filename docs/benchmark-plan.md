@@ -49,6 +49,11 @@ after the results file is saved and does not change the benchmark; it is not par
 Try it (`results/nokia6600i/session1/`). All jars are rebuilt with Try it and every phone, the 6600i
 included, runs the full session again with the same new jars.
 
+**Session 2 on the Nokia 6600i, interrupted:** jars 01-05 ran with the Try it jars made before the
+project's rename (`results/nokia6600i/session2_partial/`; 01 and 02 were saved twice, the same run).
+Every phone, the 6600i included, runs the full session with the keypadml jars; their results are saved
+on the memory card in `keypadml/<phone model>/`.
+
 ## Notes for the write-up
 
 - **Making the jars:** `benchmarks/pets.py`, `benchmarks/mnist.py`, `benchmarks/kws.py`. Each refuses to train

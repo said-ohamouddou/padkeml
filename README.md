@@ -1,34 +1,34 @@
 <p align="center">
-  <img src="docs/logo.png" width="138" alt="retrobench logo: a pixel-art feature phone whose green screen shows a rising bar chart">
+  <img src="docs/logo.png" width="138" alt="keypadml logo: a pixel-art feature phone whose green screen shows a rising bar chart">
 </p>
 
-# retrobench
+# keypadml
 
-**Benchmark PyTorch CNNs on old Java ME phones.** retrobench turns a PyTorch model and a
+**Benchmark PyTorch CNNs on old Java ME phones.** keypadml turns a PyTorch model and a
 small batch of test inputs into a `.jar` you install on a mid-2000s feature phone (Nokia
 Series 40, Sony Ericsson, Samsung, … — anything with CLDC 1.1 and MIDP 2.0). The phone runs
 the model on every input, times it, shows the results on screen and saves them as a JSON
 file. Back on your computer,
-`retrobench report` gives you **latency, accuracy, memory use, per-layer timings, and a
+`keypadml report` gives you **latency, accuracy, memory use, per-layer timings, and a
 check that the phone computed the same outputs as PyTorch**.
 
 ```python
-import retrobench
+import keypadml
 
-result = retrobench.export(model, inputs, labels, out_dir="bench")   # -> bench/<name>.jar
+result = keypadml.export(model, inputs, labels, out_dir="bench")   # -> bench/<name>.jar
 print(result)                    # size, parameters, MACs, estimated heap, warnings
-retrobench.verify(result)        # optional: run the phone's Java code on this PC first
+keypadml.verify(result)        # optional: run the phone's Java code on this PC first
 ```
 ```text
 # install bench/<name>.jar on the phone, press Start, copy the results file back, then:
-$ retrobench report rb_LeNet_123456.json --ref bench
+$ keypadml report kp_LeNet_123456.json --ref bench
 ```
 
-Example output from `examples/mnist_lenet.py`, checked on a PC with `retrobench verify`
+Example output from `examples/mnist_lenet.py`, checked on a PC with `keypadml verify`
 (on a phone, `device` shows the phone model and the times are the phone's):
 
 ```text
-retrobench report: LeNet (model id 554f28fb7a9d)
+keypadml report: LeNet (model id 554f28fb7a9d)
   device     desktop JVM 18.0.2-ea (Linux)
   workload   100 inputs x 5 runs (+2 warm-up), input 1x28x28, batch 1, 61,706 parameters
   accuracy   top-1 97.00%, top-5 100.00%   (PyTorch on the PC: 97.00%)
@@ -38,19 +38,19 @@ retrobench report: LeNet (model id 554f28fb7a9d)
   parity     OK: max relative difference 2.6e-07 over all outputs; same top-1 as the exported model 100%, as PyTorch 100%
 ```
 
-No Java, Android SDK or J2ME toolkit is needed to make the jar: retrobench ships a small,
+No Java, Android SDK or J2ME toolkit is needed to make the jar: keypadml ships a small,
 precompiled network interpreter, and your model travels inside the jar as data.
 
 ## Install
 
 ```bash
-pip install retrobench           # Python >= 3.9, PyTorch >= 1.13
+pip install keypadml           # Python >= 3.9, PyTorch >= 1.13
 ```
 
 From a source checkout: `pip install .` (or `pip install -e ".[test]"` for development).
 
-Optional: **Java 8 or newer** for `retrobench verify` (run the exported model on your PC
-with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
+Optional: **Java 8 or newer** for `keypadml verify` (run the exported model on your PC
+with the phone's code) and `keypadml emulate` (open it in MicroEmulator).
 
 ## Workflow
 
@@ -58,8 +58,8 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    the model expects (normalised, resized…). 20–100 inputs is typical; `labels` is optional.
 
    ```python
-   inputs, labels = retrobench.sample(test_dataset, n=50)     # or your own tensors
-   result = retrobench.export(model, inputs, labels, out_dir="bench", name="LeNet",
+   inputs, labels = keypadml.sample(test_dataset, n=50)     # or your own tensors
+   result = keypadml.export(model, inputs, labels, out_dir="bench", name="LeNet",
                               runs=5, warmup=2, profile_reps=5)
    ```
    Export checks that the converted graph reproduces PyTorch's outputs (it raises
@@ -68,7 +68,7 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    about 550 MB) is refused with `ModelTooBigError`, which says what is too big; `force=True`
    builds it anyway.
 
-2. **Check on the PC (optional, needs Java).** `retrobench verify bench` runs the jar's own
+2. **Check on the PC (optional, needs Java).** `keypadml verify bench` runs the jar's own
    Java code on your computer and compares every output with the reference.
 
 3. **Install on the phone.** Copy `bench/<name>.jar` to the phone (USB mass storage, Bluetooth,
@@ -76,8 +76,8 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
    Allow file access when the phone asks.
 
 4. **Run.** Open the app, press **Start**, leave the phone alone until it finishes. The
-   results page opens by itself, and the results file `rb_<name>_<number>.json` is saved on the
-   memory card in `retrobench/<phone model>/` (e.g. `retrobench/Nokia6600i-1c/`, the name the phone
+   results page opens by itself, and the results file `kp_<name>_<number>.json` is saved on the
+   memory card in `keypadml/<phone model>/` (e.g. `keypadml/Nokia6600i-1c/`, the name the phone
    gives itself), so one card can collect the results of several phones. A phone that cannot make
    folders saves at the top of the card (or in the phone memory). `phone_folder=False` saves at the
    top of the card.
@@ -102,9 +102,10 @@ with the phone's code) and `retrobench emulate` (open it in MicroEmulator).
 
 5. **Copy the results file to the computer** (USB mass storage, Bluetooth or the memory card)
    and run
-   `retrobench report rb_<name>_<number>.json --ref bench [--json out.json] [--layers-csv layers.csv]`.
-   In Python: `rep = retrobench.report(path, ref="bench"); rep.latency(); rep.accuracy(); rep.to_dict()`.
-   Results files from older jars (`rb_<name>_<number>.txt`, retrobench 0.1–0.2) still work.
+   `keypadml report kp_<name>_<number>.json --ref bench [--json out.json] [--layers-csv layers.csv]`.
+   In Python: `rep = keypadml.report(path, ref="bench"); rep.latency(); rep.accuracy(); rep.to_dict()`.
+   Results files from older jars (`rb_<name>_<number>.txt` and `.json`, made under the project's earlier
+   name, retrobench) still work.
    The file format is in [`docs/results-format.md`](docs/results-format.md).
 
 ## Try it: the camera and photos
@@ -115,13 +116,13 @@ a photo from the memory card), turns it into the model's input, runs the model a
 most likely classes, a picture of what the model saw, and how long each step took.
 
 ```python
-result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=["cat", "dog"],
+result = keypadml.export(model, inputs, labels, out_dir="bench", class_names=["cat", "dog"],
                            photo=dict(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]))
 ```
 
 * **Preparing a picture.** The centre of the picture, cut to the input's shape, is shrunk (or
   enlarged) by averaging, then normalised: `(pixel / 255 - mean) / std` per channel, grey for one
-  channel. `retrobench.prepare_photo(image, input_shape, mean, std)` does exactly the same on the PC
+  channel. `keypadml.prepare_photo(image, input_shape, mean, std)` does exactly the same on the PC
   (the tests check that both give identical inputs), so you can measure your model's accuracy on
   photos prepared the phone's way before you go to the phone.
 * **Memory.** A decoded picture takes 4 bytes per pixel of Java heap, next to the model. The phone
@@ -131,7 +132,7 @@ result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=[
   test inputs are freed when Try it starts, so the results page then shows no pictures.
 * **Big photos.** A photo that does not fit whole (a 5-megapixel photo would need 20 MB) is still
   used: if the small thumbnail that cameras store inside the photo (EXIF, usually 160x120) covers the
-  input, that is used at once; otherwise retrobench's own JPEG decoder reads the photo at 1/2, 1/4 or
+  input, that is used at once; otherwise keypadml's own JPEG decoder reads the photo at 1/2, 1/4 or
   1/8 of its size while decoding it, holding only one row of 8x8 blocks at a time (the smallest size
   that still covers the input, smaller if memory is short). The answer screen and the log say which
   was used. The decoder reads baseline JPEGs, which is what cameras write; for a progressive JPEG the
@@ -143,9 +144,9 @@ result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=[
   5-megapixel photo is prepared in 2.0 s from its thumbnail, or in 7-10 s by the decoder at 1/4 size;
   with the 304x304 Pets model the answer then comes after about 50 s, most of it the model.
 * **A log of every try.** Each answer (or failure) is saved next to the results as
-  `rb_<name>_try_<n>.json`: the answer and its probabilities, the picture size, the time for the
+  `kp_<name>_try_<n>.json`: the answer and its probabilities, the picture size, the time for the
   picture, preparing it and the model, the free memory, and every step (camera locator, snapshot
-  format). Plain JSON (`"format": "retrobench-tryit"`); `retrobench report` is for the benchmark file.
+  format). Plain JSON (`"format": "keypadml-tryit"`); `keypadml report` is for the benchmark file.
 * **Phones.** The camera needs JSR-135 (MMAPI) and the photos JSR-75; phones without them still run
   the benchmark, without Try it. Newer Nokia Series 40 phones take snapshots only through
   `capture://image`, others through `capture://video`: the phone tries both. Unsigned apps make the
@@ -163,7 +164,7 @@ result = retrobench.export(model, inputs, labels, out_dir="bench", class_names=[
      alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
 
 Both scripts train the model (MNIST: 1–2 minutes on a CPU; CIFAR-10: a few minutes on a GPU),
-export it, and check the jar on the PC with `retrobench verify`. Both download their dataset into
+export it, and check the jar on the PC with `keypadml verify`. Both download their dataset into
 `examples/data/` the first time; pass `--data <folder>` to use a copy you already have. The
 CIFAR-10 example passes `class_names`, so the phone's results page shows "cat", "ship" and so on
 (right). Phone results: `tests/data/nokia6600i_lenet_v0.3.json` and
@@ -235,7 +236,7 @@ one tensor.
 | `name` | class name | shown on the phone and in the results file name |
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
 | `force` | `False` | build the jar even when the memory estimate is more than twice the limit of old phones (about 3.7 MB); otherwise `export()` raises `ModelTooBigError` and writes no files |
-| `phone_folder` | `True` | save the results file and Try it logs in `retrobench/<phone model>/` on the memory card; `False`: at its top |
+| `phone_folder` | `True` | save the results file and Try it logs in `keypadml/<phone model>/` on the memory card; `False`: at its top |
 | `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see *Try it* above |
 
 ## Choosing the image size and the number of inputs
@@ -269,7 +270,7 @@ their values. The model must accept different sizes (e.g. `AdaptiveAvgPool2d` be
 
 ```python
 import tempfile, warnings
-import torch, retrobench
+import torch, keypadml
 
 BUDGET = 1900 * 1024        # bytes of Java heap you can use
 SPEED = 1.3e6               # multiply-adds per second (1.3e6: Nokia 6600i; yours is in the report)
@@ -277,7 +278,7 @@ warnings.simplefilter("ignore")
 
 for size in (32, 64, 96, 128, 144, 160):
     with tempfile.TemporaryDirectory() as d:
-        info = retrobench.export(model, torch.rand(1, 3, size, size), out_dir=d).info
+        info = keypadml.export(model, torch.rand(1, 3, size, size), out_dir=d).info
     per_input = info["heap_per_input_bytes"]
     n_max = max(0, (BUDGET - (info["heap_estimate_bytes"] - per_input)) // per_input)
     print(f"{size}x{size}: {info['heap_estimate_bytes'] / 1024:.0f} KB for one input, "
@@ -333,14 +334,14 @@ decides. If it says *Out of memory*, halve `N` first; if `N` is already 1, use a
 
 ## Tested phones
 
-Real phones only (emulators and `retrobench verify` on a PC don't count). All rows run the same
+Real phones only (emulators and `keypadml verify` on a PC don't count). All rows run the same
 jar, `examples/bench_lenet/LeNet.jar` (made by `examples/mnist_lenet.py`: LeNet, 61,706
 parameters, 0.42 M multiply-adds per input, float32 weights, 100 MNIST inputs, model id
 `554f28fb7a9d`), so the numbers can be compared. The jar was rebuilt for 0.3 (results page,
 JSON file) with the same model and inputs; the code that is timed did not change, so results
 from 0.2 and 0.3 jars can be compared.
 
-| Phone | Firmware, Java | Status | Median latency | Accuracy, parity | Notes | retrobench | Results file |
+| Phone | Firmware, Java | Status | Median latency | Accuracy, parity | Notes | keypadml | Results file |
 |---|---|---|---|---|---|---|---|
 | Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 317 ms per input (3.1 inputs/s); first run 344 ms, load 130 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | 2 MB heap, about 364 KB in use after loading; convolutions run at about 1.3 MMAC/s; jar 281 KB installs fine | 0.2.0 | [`tests/data/nokia6600i_lenet_v0.2.txt`](tests/data/nokia6600i_lenet_v0.2.txt) |
 | Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 321 ms per input (3.1 inputs/s); first run 343 ms, load 122 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | same phone with the 0.3 jar (results page, JSON file): within about 1% of the 0.2 run | 0.3.0 | [`tests/data/nokia6600i_lenet_v0.3.json`](tests/data/nokia6600i_lenet_v0.3.json) |
@@ -348,7 +349,7 @@ from 0.2 and 0.3 jars can be compared.
 Status: ✅ works · ⚠️ runs with problems (say which in Notes) · ❌ does not run.
 
 **Not tested yet:** other Nokia Series 40 phones, Nokia/Symbian S60, Sony Ericsson, Samsung,
-LG, Motorola. Phones with only CLDC 1.0 cannot run retrobench (no floating point).
+LG, Motorola. Phones with only CLDC 1.0 cannot run keypadml (no floating point).
 
 **Add your phone:** install `examples/bench_lenet/LeNet.jar` (use this jar rather than
 re-running the example, which retrains the model and may change it slightly), press Start, and
@@ -364,7 +365,7 @@ BatchNorm, fusing activations, planning reusable buffers), and writes `model.bin
 and `bench.cfg` (plus `ref.bin` for the phone's own parity check and the optional
 `classes.bin`) into a jar next to a precompiled, preverified Java runtime (`java/phone/rb`,
 CLDC 1.1 / MIDP 2.0, about 30 KB in the jar). `reference.npz` and `export.json` in the output folder hold what
-`report` needs. File formats are documented in `src/retrobench/serialize.py` and
+`report` needs. File formats are documented in `src/keypadml/serialize.py` and
 `docs/results-format.md`.
 
 ## Development
@@ -376,18 +377,18 @@ python scripts/build_runtime.py          # after editing java/: needs a JDK 8
 python scripts/make_icon.py              # redraws the logo (needs Pillow)
 ```
 
-The logo (`src/retrobench/_runtime/icon.png`, 46 × 46) is the app's icon in the phone's menu and
+The logo (`src/keypadml/_runtime/icon.png`, 46 × 46) is the app's icon in the phone's menu and
 on its start screen; `docs/logo.png` is the same picture 4 × larger.
 
 ## Licence
 
-retrobench is Apache-2.0. It does not bundle third-party tools: `retrobench emulate` downloads
+keypadml is Apache-2.0. It does not bundle third-party tools: `keypadml emulate` downloads
 MicroEmulator (LGPL-2.1+ or Apache-2.0) from Maven Central on first use, and the runtime build
 script downloads ProGuard (GPL-2.0, used as a separate tool) and the CLDC/MIDP API jars. Jars
 you export contain your model's weights and your inputs, so their licences apply to them: check
-before publishing jars built from restricted datasets. `retrobench emulate` makes its screen-size
+before publishing jars built from restricted datasets. `keypadml emulate` makes its screen-size
 profile from MicroEmulator's own device file at run time. "Java" and other names are trademarks
-of their owners; retrobench is not affiliated with them.
+of their owners; keypadml is not affiliated with them.
 
 ## Citing
 

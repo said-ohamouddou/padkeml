@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import retrobench
+import keypadml
 
 
 def rand_bn(bn):
@@ -162,7 +162,7 @@ def test_int8_weights(roundtrip):
     m = LeNet()
     x = torch.rand(10, 1, 28, 28)
     res, rep = roundtrip(m, x, weights="int8")
-    f32 = retrobench.export(m, x, out_dir=res.out_dir.parent / "f32")
+    f32 = keypadml.export(m, x, out_dir=res.out_dir.parent / "f32")
     assert res.info["jar_bytes"] < f32.info["jar_bytes"] / 2
 
 
@@ -197,8 +197,8 @@ def test_torchvision(roundtrip, factory, size):
 
 def test_unsupported_model_lists_problems(tmp_path):
     m = tv.models.shufflenet_v2_x0_5(num_classes=10)
-    with pytest.raises(retrobench.UnsupportedModelError) as e:
-        retrobench.export(m, torch.randn(2, 3, 32, 32), out_dir=tmp_path)
+    with pytest.raises(keypadml.UnsupportedModelError) as e:
+        keypadml.export(m, torch.randn(2, 3, 32, 32), out_dir=tmp_path)
     assert "transpose" in str(e.value) or "chunk" in str(e.value)
 
 
@@ -207,8 +207,8 @@ def test_tuple_output_rejected(tmp_path):
         def forward(self, x):
             return x * 2, x * 3
 
-    with pytest.raises(retrobench.UnsupportedModelError, match="single tensor"):
-        retrobench.export(Two(), torch.randn(2, 4), out_dir=tmp_path)
+    with pytest.raises(keypadml.UnsupportedModelError, match="single tensor"):
+        keypadml.export(Two(), torch.randn(2, 4), out_dir=tmp_path)
 
 
 def test_lstm_rejected(tmp_path):
@@ -220,5 +220,5 @@ def test_lstm_rejected(tmp_path):
         def forward(self, x):
             return self.l(x)[0]
 
-    with pytest.raises(retrobench.UnsupportedModelError):
-        retrobench.export(R(), torch.randn(2, 3, 4), out_dir=tmp_path)
+    with pytest.raises(keypadml.UnsupportedModelError):
+        keypadml.export(R(), torch.randn(2, 3, 4), out_dir=tmp_path)

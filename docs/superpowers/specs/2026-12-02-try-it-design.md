@@ -10,7 +10,7 @@ After the benchmark has saved its results, an image jar offers **Try it: camera*
 **Try it: load photo** (short labels "Camera" and "Load photo"). The phone takes a small snapshot, or
 opens a photo from its files, prepares it like the training images, runs the jar's own model and
 shows the top three classes, a picture of what the model saw, and the time of each step. Each try is
-saved as `rb_<name>_try_<n>.json` (format `retrobench-tryit`). One model per jar: choosing a model is
+saved as `kp_<name>_try_<n>.json` (format `keypadml-tryit`). One model per jar: choosing a model is
 choosing a jar.
 
 Non-goals: several models per jar; microphone or sensor input; any change to the benchmark itself
@@ -20,8 +20,8 @@ Non-goals: several models per jar; microphone or sensor input; any change to the
 - **Turning it on.** `export(..., photo=dict(mean=[...], std=[...]))`: input = (pixel / 255 - mean) / std
   per channel, as torchvision's Normalize. Inputs must be (C, H, W) with C = 1 (grey) or 3 (RGB).
   Without `photo`, the jar has no Try it. The values go into `bench.cfg` as exact float32 numbers.
-- **Preparing a picture**, the same on phone and PC (`java/phone/rb/Photo.java`,
-  `retrobench.prepare_photo`), in integer maths so both give identical inputs: centre crop to the
+- **Preparing a picture**, the same on phone and PC (`java/phone/kp/Photo.java`,
+  `keypadml.prepare_photo`), in integer maths so both give identical inputs: centre crop to the
   input's aspect ratio, then each input pixel is the average of its box of picture pixels (at least
   one pixel, so small pictures are enlarged), grey for one channel, then the normalisation.
 - **Memory.** A decoded picture takes 4 bytes per pixel of Java heap, next to the model. Before every
@@ -33,7 +33,7 @@ Non-goals: several models per jar; microphone or sensor input; any change to the
   (`encoding=jpeg`) spelling. A refused permission is not asked again.
 - **Big photos.** A photo too big to open whole is read in one pass over its header (size, EXIF
   thumbnail, decoding tables), then: the EXIF thumbnail if it covers the input; else
-  `java/phone/rb/Jpeg.java`, a baseline JPEG decoder that shrinks at 1/2, 1/4 or 1/8 while decoding
+  `java/phone/kp/Jpeg.java`, a baseline JPEG decoder that shrinks at 1/2, 1/4 or 1/8 while decoding
   (an integer inverse DCT on the lowest frequencies of each 8x8 block) and holds one row of blocks at
   a time; else the thumbnail anyway (e.g. for a progressive JPEG). The file is opened once.
 - **Optional APIs.** The camera (JSR-135, `Camera`) and the files (JSR-75, `Card`) are loaded by name

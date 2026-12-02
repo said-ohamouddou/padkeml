@@ -1,16 +1,16 @@
 # Results file format
 
-## Version 2: JSON (retrobench 0.3+)
+## Version 2: JSON (keypadml 0.3+)
 
-The phone saves `rb_<name>_<number>.json`, written by `Bench.run()` in
-`java/phone/rb/Bench.java` and read by `retrobench/report.py`. It is plain ASCII: other
+The phone saves `kp_<name>_<number>.json`, written by `Bench.run()` in
+`java/phone/kp/Bench.java` and read by `keypadml/report.py`. It is plain ASCII: other
 characters in names are written as `\uXXXX`. Values that are unknown are `null`
 (e.g. `java_vm` on a phone, or `ref_agree` when the jar has no `ref.bin`), and so are
 NaN or infinite outputs, which JSON does not allow.
 
 ```json
 {
-"format": "retrobench-results",
+"format": "keypadml-results",
 "version": 2,
 "name": "LeNet",
 "model_id": "554f28fb7a9d",
@@ -61,7 +61,7 @@ NaN or infinite outputs, which JSON does not allow.
 
 | Key | Meaning |
 |---|---|
-| `format`, `version` | always `"retrobench-results"` and `2` |
+| `format`, `version` | always `"keypadml-results"` and `2` (`"retrobench-results"` in files from jars made under the project's earlier name; read the same way) |
 | `name`, `model_id` | benchmark name; 12 hex digits that must match the export's `reference.npz` |
 | `platform`, `configuration`, `profiles`, `java_vm` | `microedition.platform`, `.configuration`, `.profiles`, `java.vm.name` |
 | `heap_total`, `heap_total_loaded` | `Runtime.totalMemory()` at the start and after loading the model and inputs (bytes) |
@@ -90,9 +90,10 @@ most every 5 s. After each update the benchmark waits until the phone has redraw
 calls `System.gc()`, and only then times the next input. Jars from 0.1 redrew the screen during
 timed runs, which inflated some times (use the median for those files).
 
-## Version 1: plain text (retrobench 0.1–0.2)
+## Version 1: plain text (0.1–0.2)
 
-Jars from retrobench 0.1 and 0.2 saved a plain-text file `rb_<name>_<number>.txt`. `retrobench report` still reads it.
+Jars from versions 0.1 and 0.2 (made under the project's earlier name, retrobench) saved a plain-text file
+`rb_<name>_<number>.txt`. `keypadml report` still reads it.
 
 ```
 retrobench-results 1

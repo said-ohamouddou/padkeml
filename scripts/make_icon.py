@@ -1,4 +1,4 @@
-"""Developer script: draws the retrobench logo as pixel art.
+"""Developer script: draws the keypadml logo as pixel art.
 
     python scripts/make_icon.py
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-ICON = ROOT / "src" / "retrobench" / "_runtime" / "icon.png"
+ICON = ROOT / "src" / "keypadml" / "_runtime" / "icon.png"
 LOGO = ROOT / "docs" / "logo.png"
 
 SIZE = 46

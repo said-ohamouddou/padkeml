@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use retrobench in your research, please cite it."
-title: "retrobench: benchmarking PyTorch CNNs on legacy Java ME phones"
+message: "If you use keypadml in your research, please cite it."
+title: "keypadml: benchmarking PyTorch CNNs on legacy Java ME phones"
 type: software
 authors:
   - name: "Said"

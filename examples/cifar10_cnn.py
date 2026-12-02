@@ -1,14 +1,14 @@
 """End-to-end example: train a small CNN on CIFAR-10 (colour photos, 10 classes) and export it
 with 50 test photos and the class names, so the phone's results page shows "cat", "ship", ...
 
-    pip install retrobench torchvision
+    pip install keypadml torchvision
     python examples/cifar10_cnn.py            # a few minutes on a GPU, longer on a CPU
 
 The network is kept small for old phones: about 34,000 weights and 2.8 million multiply-adds per
 photo, roughly 2 s per photo on a Nokia 6600i (which runs convolutions at about 1.3 MMAC/s).
 Then copy examples/bench_cifar10/CIFAR10.jar to the phone, run it, copy the results file back, and:
 
-    retrobench report rb_CIFAR10_<n>.json --ref examples/bench_cifar10
+    keypadml report kp_CIFAR10_<n>.json --ref examples/bench_cifar10
 """
 
 import argparse
@@ -19,7 +19,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
 
-import retrobench
+import keypadml
 
 HERE = Path(__file__).resolve().parent
 MEAN, STD = (0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)
@@ -86,8 +86,8 @@ def main():
             sched.step()
         print(f"epoch {epoch + 1}/{a.epochs}: test accuracy {evaluate(model, test_loader, device):.1%}")
 
-    inputs, labels = retrobench.sample(test, n=a.n)
-    result = retrobench.export(model, inputs, labels, out_dir=a.out, name="CIFAR10", runs=3, warmup=1,
+    inputs, labels = keypadml.sample(test, n=a.n)
+    result = keypadml.export(model, inputs, labels, out_dir=a.out, name="CIFAR10", runs=3, warmup=1,
                                profile_reps=2, weights="int8" if a.int8 else "float32",
                                class_names=test.classes)
     print(result)
@@ -96,9 +96,9 @@ def main():
     print(f"On a Nokia 6600i (~{NOKIA_MMACS} MMAC/s): about {macs / NOKIA_MMACS / 1e6:.1f} s per photo, "
           f"{timed * macs / NOKIA_MMACS / 1e6 / 60:.0f} minutes for the whole benchmark.")
     try:
-        print(retrobench.verify(result))
-    except retrobench.JavaNotFoundError:
-        print("(install Java 8+ to check the jar on this computer with `retrobench verify`)")
+        print(keypadml.verify(result))
+    except keypadml.JavaNotFoundError:
+        print("(install Java 8+ to check the jar on this computer with `keypadml verify`)")
 
 
 if __name__ == "__main__":

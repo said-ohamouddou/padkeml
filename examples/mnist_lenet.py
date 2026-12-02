@@ -1,11 +1,11 @@
 """End-to-end example: train a small LeNet on MNIST, export it with 100 test digits.
 
-    pip install retrobench torchvision
+    pip install keypadml torchvision
     python examples/mnist_lenet.py            # ~1-2 minutes on a laptop CPU
 
 Then copy examples/bench_lenet/LeNet.jar to the phone, run it, copy the results file back, and:
 
-    retrobench report rb_LeNet_<n>.json --ref examples/bench_lenet
+    keypadml report kp_LeNet_<n>.json --ref examples/bench_lenet
 """
 
 import argparse
@@ -16,7 +16,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
 
-import retrobench
+import keypadml
 
 HERE = Path(__file__).resolve().parent
 
@@ -63,14 +63,14 @@ def main():
         if i % 100 == 0:
             print(f"step {i}/{len(loader)}")
 
-    inputs, labels = retrobench.sample(test, n=a.n)
-    result = retrobench.export(model, inputs, labels, out_dir=a.out, name="LeNet", runs=5, warmup=2,
+    inputs, labels = keypadml.sample(test, n=a.n)
+    result = keypadml.export(model, inputs, labels, out_dir=a.out, name="LeNet", runs=5, warmup=2,
                                weights="int8" if a.int8 else "float32")
     print(result)
     try:
-        print(retrobench.verify(result))
-    except retrobench.JavaNotFoundError:
-        print("(install Java 8+ to check the jar on this computer with `retrobench verify`)")
+        print(keypadml.verify(result))
+    except keypadml.JavaNotFoundError:
+        print("(install Java 8+ to check the jar on this computer with `keypadml verify`)")
 
 
 if __name__ == "__main__":

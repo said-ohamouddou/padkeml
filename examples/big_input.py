@@ -13,7 +13,7 @@ on a Nokia 6600i (measured).
 The network is trained on CIFAR-10 photos (32x32) enlarged to the input size, so the phone's
 picture looks soft. Then copy examples/bench_big256/Big256.jar to the phone, run it, and:
 
-    retrobench report rb_Big256_<n>.json --ref examples/bench_big256
+    keypadml report kp_Big256_<n>.json --ref examples/bench_big256
 """
 
 import argparse
@@ -24,7 +24,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
 
-import retrobench
+import keypadml
 
 HERE = Path(__file__).resolve().parent
 MEAN, STD = (0.4914, 0.4822, 0.4465), (0.2470, 0.2435, 0.2616)
@@ -90,23 +90,23 @@ def main():
         print(f"epoch {epoch + 1}/{a.epochs}: test accuracy at {a.train_size}x{a.train_size}: {right / len(test):.1%}")
 
     model = model.cpu().eval()
-    photo, label = retrobench.sample(test, n=1, seed=0)
+    photo, label = keypadml.sample(test, n=1, seed=0)
     for size in a.sizes:
         x = enlarge(photo, size)
         with torch.no_grad():
             p = F.softmax(model(x), 1)[0]
         print(f"\n{size}x{size}: the photo is a {test.classes[label[0]]}; PyTorch says {test.classes[p.argmax()]} "
               f"({p.max():.0%})")
-        result = retrobench.export(model, x, label, out_dir=HERE / f"bench_big{size}", name=f"Big{size}",
+        result = keypadml.export(model, x, label, out_dir=HERE / f"bench_big{size}", name=f"Big{size}",
                                    runs=3, warmup=1, profile_reps=1, class_names=test.classes)
         print(result)
         macs = result.info["macs"]
         print(f"On a Nokia 6600i (~{NOKIA_MMACS} MMAC/s): about {macs / NOKIA_MMACS / 1e6:.0f} s per run, "
               f"{(1 + 3 + 2) * macs / NOKIA_MMACS / 1e6 / 60:.0f} minutes in all (warm-up, 3 timed runs, profiling).")
         try:
-            print(retrobench.verify(result))
-        except retrobench.JavaNotFoundError:
-            print("(install Java 8+ to check the jar on this computer with `retrobench verify`)")
+            print(keypadml.verify(result))
+        except keypadml.JavaNotFoundError:
+            print("(install Java 8+ to check the jar on this computer with `keypadml verify`)")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-import retrobench
-from retrobench.runner import JavaNotFoundError, find_java
+import keypadml
+from keypadml.runner import JavaNotFoundError, find_java
 
 
 def _has_java():
@@ -26,11 +26,11 @@ def roundtrip(tmp_path):
         kw.setdefault("runs", 1)
         kw.setdefault("warmup", 0)
         kw.setdefault("profile_reps", 1)
-        res = retrobench.export(model, x, labels, out_dir=tmp_path / "out", **kw)
+        res = keypadml.export(model, x, labels, out_dir=tmp_path / "out", **kw)
         assert res.jar.exists() and res.jad.exists()
         if not HAS_JAVA:
             pytest.skip("Java not installed: export checked, desktop run skipped")
-        rep = retrobench.verify(res)
+        rep = keypadml.verify(res)
         p = rep.parity()
         assert p["ok"], f"parity failed: {p}"
         assert p["agree_with_export"] == 1.0

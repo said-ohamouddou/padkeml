@@ -25,7 +25,7 @@ from mnist_lenet import LeNet  # noqa: E402
 NAME = "11_mnist_lenet_28"
 N = 20
 RECIPE = dict(seed=0, optimizer="Adam", lr=2e-3, batch=128, normalise_mean=0.1307, normalise_std=0.3081,
-              jar_digits="test digits torch.randperm(10000, seed 0)[:20], as retrobench.sample(test, n=20)")
+              jar_digits="test digits torch.randperm(10000, seed 0)[:20], as keypadml.sample(test, n=20)")
 
 
 def datasets_():

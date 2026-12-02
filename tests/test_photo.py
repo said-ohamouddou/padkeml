@@ -1,4 +1,4 @@
-"""Try it: the phone's photo preprocessing (java/phone/rb/Photo.java) and retrobench.prepare_photo."""
+"""Try it: the phone's photo preprocessing (java/phone/kp/Photo.java) and keypadml.prepare_photo."""
 
 import io
 import struct
@@ -10,10 +10,10 @@ import pytest
 import torch
 import torch.nn as nn
 
-import retrobench
-from retrobench.jarfile import runtime_dir
-from retrobench.photo import crop_box, photo_settings, prepare_photo
-from retrobench.runner import find_java
+import keypadml
+from keypadml.jarfile import runtime_dir
+from keypadml.photo import crop_box, photo_settings, prepare_photo
+from keypadml.runner import find_java
 
 from .conftest import needs_java
 
@@ -29,13 +29,13 @@ def java_prepare(tmp_path, img, shape, mean, std):
     data += argb.astype(np.uint32).astype(">u4").tobytes()
     (tmp_path / "in.bin").write_bytes(data)
     subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                    "rb.desktop.PhotoRun", "prepare", str(tmp_path / "in.bin"), str(tmp_path / "out.bin")], check=True)
+                    "kp.desktop.PhotoRun", "prepare", str(tmp_path / "in.bin"), str(tmp_path / "out.bin")], check=True)
     return np.frombuffer((tmp_path / "out.bin").read_bytes(), ">f4").reshape(shape)
 
 
 def java_size(path):
     out = subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                          "rb.desktop.PhotoRun", "size", str(path)], check=True, capture_output=True, text=True)
+                          "kp.desktop.PhotoRun", "size", str(path)], check=True, capture_output=True, text=True)
     return out.stdout.split()
 
 
@@ -106,15 +106,15 @@ def test_photo_size_rejects_other_files(tmp_path):
 
 def test_export_writes_photo_settings(tmp_path):
     model = nn.Sequential(nn.Conv2d(3, 4, 3), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(4, 2))
-    res = retrobench.export(model, torch.randn(2, 3, 16, 16), out_dir=tmp_path, name="t", photo=IMAGENET)
+    res = keypadml.export(model, torch.randn(2, 3, 16, 16), out_dir=tmp_path, name="t", photo=IMAGENET)
     with zipfile.ZipFile(res.jar) as z:
         cfg = z.read("bench.cfg").decode()
-        assert "rb/TryIt.class" in z.namelist() and "rb/Photo.class" in z.namelist()
+        assert "kp/TryIt.class" in z.namelist() and "kp/Photo.class" in z.namelist()
     vals = dict(line.split("=", 1) for line in cfg.splitlines())
     assert np.array_equal(np.float32(vals["photo_mean"].split(",")), np.float32(IMAGENET["mean"]))
     assert np.array_equal(np.float32(vals["photo_std"].split(",")), np.float32(IMAGENET["std"]))
     assert res.info["photo"] == {"mean": IMAGENET["mean"], "std": IMAGENET["std"]}
-    res2 = retrobench.export(model, torch.randn(2, 3, 16, 16), out_dir=tmp_path / "b", name="t")
+    res2 = keypadml.export(model, torch.randn(2, 3, 16, 16), out_dir=tmp_path / "b", name="t")
     with zipfile.ZipFile(res2.jar) as z:
         assert "photo_" not in z.read("bench.cfg").decode()
     assert res2.info["photo"] is None
@@ -125,18 +125,18 @@ def test_prepare_photo_accepts_pil_images():
     x = prepare_photo(im, (3, 10, 10), [0, 0, 0], [1, 1, 1])
     np.testing.assert_allclose(x[0], 1.0)
     np.testing.assert_allclose(x[1:], 0.0)
-    assert retrobench.prepare_photo is prepare_photo
+    assert keypadml.prepare_photo is prepare_photo
 
 
 def test_report_explains_try_it_logs(tmp_path):
-    from retrobench.report import ResultsFormatError
-    f = tmp_path / "rb_x_try_1.json"
-    f.write_text('{"format": "retrobench-tryit", "version": 1}')
+    from keypadml.report import ResultsFormatError
+    f = tmp_path / "kp_x_try_1.json"
+    f.write_text('{"format": "keypadml-tryit", "version": 1}')
     with pytest.raises(ResultsFormatError, match="Try it log"):
-        retrobench.report(f)
+        keypadml.report(f)
 
 
-# ---------------------------------------------------------------- the phone's own JPEG decoder (rb.Jpeg)
+# ---------------------------------------------------------------- the phone's own JPEG decoder (kp.Jpeg)
 
 def _photo_like(w, h, seed=0):
     """A smooth picture with edges and some texture, like a photo (JPEG errors stay small)."""
@@ -151,7 +151,7 @@ def _photo_like(w, h, seed=0):
 def java_jpeg(path, scale, tmp_path):
     out = tmp_path / "dec.bin"
     r = subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                        "rb.desktop.PhotoRun", "jpeg", str(path), str(scale), str(out)],
+                        "kp.desktop.PhotoRun", "jpeg", str(path), str(scale), str(out)],
                        check=True, capture_output=True, text=True)
     if r.stdout.startswith("refused"):
         return r.stdout.strip()
@@ -186,7 +186,7 @@ def test_jpeg_decoder_matches_libjpeg(tmp_path, mode, subsampling, size):
     full = java_jpeg(p, 1, tmp_path).astype(int)
     assert full.shape == ref.shape
     d = np.abs(full - ref)
-    # libjpeg smooths the colour when it enlarges subsampled chroma ("fancy upsampling"), rb.Jpeg repeats it
+    # libjpeg smooths the colour when it enlarges subsampled chroma ("fancy upsampling"), kp.Jpeg repeats it
     assert d.mean() < (0.6 if subsampling == 0 else 2.0) and np.percentile(d, 99) <= (2 if subsampling == 0 else 12)
     for s in (2, 4, 8):
         small = java_jpeg(p, s, tmp_path).astype(int)
@@ -235,7 +235,7 @@ def java_info(path, thumb_out=None):
     """The decoder's one-pass header read (as on the phone): [w, h, thumbnail bytes or "none", "ok" or problem...]."""
     args = [str(path)] + ([str(thumb_out)] if thumb_out else [])
     return subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
-                           "rb.desktop.PhotoRun", "info", *args], check=True, capture_output=True, text=True).stdout.split()
+                           "kp.desktop.PhotoRun", "info", *args], check=True, capture_output=True, text=True).stdout.split()
 
 
 @needs_java

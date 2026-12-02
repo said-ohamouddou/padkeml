@@ -29,7 +29,7 @@ import torch.nn.functional as F
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _common import BENCH, ROOT, export_and_record, guard, load_weights  # noqa: E402
 
-from retrobench import serialize  # noqa: E402
+from keypadml import serialize  # noqa: E402
 
 DATA = ROOT / "examples" / "data" / "speech_commands"
 NAME = "12_kws_dscnn_49x10"

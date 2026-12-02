@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "retrobench"
+name = "keypadml"
 dynamic = ["version"]
 description = "Benchmark PyTorch CNNs on old Java ME phones: export to a .jar, run it on the phone, get latency and accuracy."
 readme = "README.md"
@@ -27,17 +27,17 @@ dependencies = ["torch>=1.13", "numpy>=1.21"]
 test = ["pytest>=7", "torchvision>=0.14"]
 
 [project.scripts]
-retrobench = "retrobench.cli:main"
+keypadml = "keypadml.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "retrobench._version.__version__" }
+version = { attr = "keypadml._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-retrobench = ["py.typed", "_runtime/icon.png", "_runtime/phone/rb/*.class",
-              "_runtime/desktop/rb/desktop/*.class"]
+keypadml = ["py.typed", "_runtime/icon.png", "_runtime/phone/kp/*.class",
+              "_runtime/desktop/kp/desktop/*.class"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

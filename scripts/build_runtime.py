@@ -1,6 +1,6 @@
 """Developer script: compile the Java runtime and store it inside the Python package.
 
-Users never run this: the compiled classes in src/retrobench/_runtime/ ship with the wheel.
+Users never run this: the compiled classes in src/keypadml/_runtime/ ship with the wheel.
 Run it after changing anything in java/:
 
     python scripts/build_runtime.py [--jdk8 /usr/lib/jvm/java-8-openjdk-amd64]
@@ -23,22 +23,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from retrobench import _tools  # noqa: E402
+from keypadml import _tools  # noqa: E402
 
 PHONE_SRC = ROOT / "java" / "phone"
 DESKTOP_SRC = ROOT / "java" / "desktop"
-OUT = ROOT / "src" / "retrobench" / "_runtime"
+OUT = ROOT / "src" / "keypadml" / "_runtime"
 
 
 def find_jdk8(given: str | None) -> Path:
-    candidates = [given, os.environ.get("RETROBENCH_JDK8")]
+    candidates = [given, os.environ.get("KEYPADML_JDK8")]
     candidates += sorted(glob.glob("/usr/lib/jvm/*8*")) + sorted(glob.glob("/Library/Java/JavaVirtualMachines/*1.8*/Contents/Home"))
     for c in candidates:
         if c and (Path(c) / "bin" / "javac").exists():
             out = subprocess.run([str(Path(c) / "bin" / "javac"), "-version"], capture_output=True, text=True)
             if "1.8" in (out.stdout + out.stderr):
                 return Path(c)
-    sys.exit("JDK 8 not found: pass --jdk8 or set RETROBENCH_JDK8")
+    sys.exit("JDK 8 not found: pass --jdk8 or set KEYPADML_JDK8")
 
 
 def run(cmd):

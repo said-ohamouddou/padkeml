@@ -2,23 +2,28 @@
 
 ## 0.3.0 (unreleased)
 
+* **New name: keypadml** (was retrobench, a name other projects use). The package, the command and
+  the import are `keypadml`; the jar's classes are in package `kp`; files are saved as
+  `kp_<name>_<n>.json` in `keypadml/<phone model>/` on the memory card, with the format
+  `"keypadml-results"`. Files from jars made under the earlier name (`rb_*.json`, `rb_*.txt`,
+  `"retrobench-results"`) are still read.
 * **Far too big models are refused.** When the memory estimate is more than twice the limit of old
   phones (about 3.7 MB), `export()` raises `ModelTooBigError` (saying whether the weights or the
   activations are too big) and writes no files; `force=True` builds the jar anyway. Between the limit
   and twice it, it warns as before.
-* **One folder per phone.** Results files and Try it logs are saved in `retrobench/<phone model>/` on
+* **One folder per phone.** Results files and Try it logs are saved in `keypadml/<phone model>/` on
   the memory card (the model as the phone names itself, e.g. `Nokia6600i-1c`), so one card can collect
   several phones' results. `export(..., phone_folder=False)` keeps the old place, the top of the card.
 * **Try it: the camera and photos.** `export(..., photo=dict(mean=..., std=...))` lets an image model's
   jar classify a camera snapshot or a photo from the memory card after the benchmark, showing the top
   classes, what the model saw and how long it took. Memory is checked before every picture. The phone's
-  preparation is reproduced exactly by the new `retrobench.prepare_photo`. Camera and file code is
+  preparation is reproduced exactly by the new `keypadml.prepare_photo`. Camera and file code is
   loaded only when used, so phones without JSR-135 or JSR-75 still run the benchmark. Tested on a
   Nokia 6600i (`capture://image`, `encoding=image/jpeg`): 14.6 s from Snap to the answer with a CIFAR-10
   ResNet-8.
   Photos too big to open whole (camera photos of several megapixels) are read from their EXIF thumbnail,
-  or by retrobench's own JPEG decoder at 1/2, 1/4 or 1/8 size (`java/phone/rb/Jpeg.java`), which holds
-  one row of blocks at a time. Each try is saved as `rb_<name>_try_<n>.json`.
+  or by keypadml's own JPEG decoder at 1/2, 1/4 or 1/8 size (`java/phone/kp/Jpeg.java`), which holds
+  one row of blocks at a time. Each try is saved as `kp_<name>_try_<n>.json`.
 * **Loading takes about half the memory.** Some phones (Nokia 6600i) hold an opened jar file whole in
   the Java heap, so loading needed the weights twice. The jar now stores `model.bin`, `inputs.bin` and
   `ref.bin` in 32 KB parts, opened one at a time. The data itself and the model ids are unchanged.
@@ -49,19 +54,19 @@
   model's answer: green when right, red (true class in brackets) when wrong. Left/right pages
   through the inputs; non-image inputs are listed as text. `export(class_names=[...])` shows
   names instead of class numbers.
-* **JSON results file.** The phone saves `rb_<name>_<n>.json` (results format version 2,
-  `docs/results-format.md`). `retrobench report` reads it and still reads the `.txt` files of
+* **JSON results file.** The phone saves `kp_<name>_<n>.json` (results format version 2,
+  `docs/results-format.md`). `keypadml report` reads it and still reads the `.txt` files of
   0.1–0.2 jars.
-* **QR codes removed** (phone QR pages, `retrobench scan`, the `scan` extra and OpenCV). The jar's
+* **QR codes removed** (phone QR pages, `keypadml scan`, the `scan` extra and OpenCV). The jar's
   runtime is about 7 KB smaller.
-* **`retrobench emulate` shows the real layout.** MicroEmulator's `--resizableDevice` kept the
+* **`keypadml emulate` shows the real layout.** MicroEmulator's `--resizableDevice` kept the
   app's drawing area at 176×176; emulate now makes a device profile of the requested size.
 * `bench.cfg` carries `input_shape`, so the phone knows the inputs are images.
 * **CIFAR-10 example** (`examples/cifar10_cnn.py`): a small colour-photo CNN (2.8 M multiply-adds,
   77.9% on the CIFAR-10 test set) exported with its class names.
 * **Single big images.** With one input the results page shows it large, with the five most likely
   classes and their probabilities. `export()` says how many inputs fit, or that even one does not.
-* The results page, the phone's summary, the JSON file and `retrobench report` show the input
+* The results page, the phone's summary, the JSON file and `keypadml report` show the input
   shape and batch size (e.g. `Input 3x32x32, batch 1, 50 x 3 runs`).
 * **Less memory for big inputs.** The phone writes each input straight into the network's input
   buffer instead of copying it in (4 bytes per input value saved, and the copy is no longer timed);
