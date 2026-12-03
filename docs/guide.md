@@ -1,0 +1,259 @@
+# keypadml user guide
+
+Contents: [Workflow](#workflow) · [Examples](#examples) · [What gets measured](#what-gets-measured) ·
+[Supported models](#supported-models) · [Export options](#export-options) ·
+[Choosing the image size and the number of inputs](#choosing-the-image-size-and-the-number-of-inputs) ·
+[Limits of old phones](#limits-of-old-phones) · [How it works](#how-it-works)
+
+The camera and photo mode is described in [try-it.md](try-it.md), the results file in
+[results-format.md](results-format.md).
+
+## Workflow
+
+1. **Export.** `inputs` is an `(N, C, H, W)` or `(N, features)` batch, preprocessed exactly as
+   the model expects (normalised, resized…). 20–100 inputs is typical; `labels` is optional.
+
+   ```python
+   inputs, labels = keypadml.sample(test_dataset, n=50)     # or your own tensors
+   result = keypadml.export(model, inputs, labels, out_dir="bench", name="LeNet",
+                              runs=5, warmup=2, profile_reps=5)
+   ```
+   Export checks that the converted graph reproduces PyTorch's outputs (it raises
+   `ConversionCheckError` otherwise) and warns when the jar or the memory estimate is likely
+   too big for older phones. A model that would need more than twice their memory (e.g. VGG16:
+   about 550 MB) is refused with `ModelTooBigError`, which says what is too big; `force=True`
+   builds it anyway.
+
+2. **Check on the PC (optional, needs Java).** `keypadml verify bench` runs the jar's own
+   Java code on your computer and compares every output with the reference.
+
+3. **Install on the phone.** Copy `bench/<name>.jar` to the phone (USB mass storage, Bluetooth,
+   or a memory card) and open it; or host the `.jad` + `.jar` on a web server for OTA install.
+   Allow file access when the phone asks.
+
+4. **Run.** Open the app, press **Start**, leave the phone alone until it finishes. The
+   results page opens by itself, and the results file `kp_<name>_<number>.json` is saved on the
+   memory card in `keypadml/<phone model>/` (e.g. `keypadml/Nokia6600i-1c/`, the name the phone
+   gives itself), so one card can collect the results of several phones. A phone that cannot make
+   folders saves at the top of the card (or in the phone memory). `phone_folder=False` saves at the
+   top of the card.
+
+   <p align="center">
+     <img src="screenshots/results-page.png" width="240"
+          alt="Results page: top-1 97%, median time, parity OK, heap; a 4 by 3 grid of digits with the predicted class under each, one wrong in red">
+   </p>
+
+   **The results page** shows the main numbers at the top (top-1 accuracy, median and first-run
+   time, the parity check, memory), then the test inputs as small pictures with the model's
+   answer under each: **green** when it is right, **red** with a red frame when it is wrong
+   (the true class in brackets when it fits), white when the input has no label. Press
+   left/right (or 4/6) for the next inputs. Inputs that are not images, such as feature vectors,
+   are listed as text. Pass `class_names=[...]` to `export()` to show names instead of class
+   numbers. On screens under 240 pixels high the numbers are on the first page only. A benchmark
+   with **a single input** shows it large instead, with the predicted class, the true class and
+   the five most likely classes with their probabilities.
+
+   The phone checks its own outputs against the PC's (embedded in the jar), so the parity line
+   is right even before you copy anything back. From the main screen, *Results* opens the page
+   again, *Show file* shows the saved JSON (useful on phones without file access), and
+   *Save again* retries saving.
+
+5. **Copy the results file to the computer** (USB mass storage, Bluetooth or the memory card)
+   and run
+   `keypadml report kp_<name>_<number>.json --ref bench [--json out.json] [--layers-csv layers.csv]`.
+   In Python: `rep = keypadml.report(path, ref="bench"); rep.latency(); rep.accuracy(); rep.to_dict()`.
+   Results files from older jars (`rb_<name>_<number>.txt` and `.json`, made under the project's earlier
+   name, retrobench) still work.
+   The file format is in [`docs/results-format.md`](results-format.md).
+
+## Examples
+
+| Script | Data | Model | Jar | Accuracy | On a Nokia 6600i |
+|---|---|---|---|---|---|
+| `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 279 KB | 97% on the 100 digits | measured: 317 ms per digit |
+| `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 298 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
+| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 34.8 s per image (36.1 s in an earlier run), same answer as PyTorch, parity 4.3e-7; 288 × 288: 41.3 s, 1,636 KB for model + inputs, parity 2.3e-7 |
+
+<p align="center">
+  <img src="screenshots/results-page-cifar10.png" width="240"
+       alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
+</p>
+
+Both scripts train the model (MNIST: 1–2 minutes on a CPU; CIFAR-10: a few minutes on a GPU),
+export it, and check the jar on the PC with `keypadml verify`. Both download their dataset into
+`examples/data/` the first time; pass `--data <folder>` to use a copy you already have. The
+CIFAR-10 example passes `class_names`, so the phone's results page shows "cat", "ship" and so on
+(above). Phone results: `tests/data/nokia6600i_lenet_v0.3.json` and
+`tests/data/nokia6600i_cifar10_v0.3.json`, `tests/data/nokia6600i_big256_v0.3.json`, `tests/data/nokia6600i_big256_parts.json` and `tests/data/nokia6600i_big288_parts.json`.
+
+**Speed differs between models.** On the Nokia 6600i, LeNet and CIFAR-10 (activations up to 80 KB) run
+at 1.30–1.33 million multiply-adds per second, Big288 (1.3 MB of activations) at 1.25 and Big256 (1 MB)
+at 1.13 and 1.18 in two runs. Bigger activations alone do not explain this: Big288 is faster than
+Big256. The cause is not known (256 × 256 makes power-of-two feature maps, which can be unlucky for a
+small CPU cache, but this is untested). Don't predict a time from multiply-adds to better than about 10–15%.
+
+**Pauses on the Nokia 6600i.** Some timed runs take 0.3–0.8 s longer than the rest, usually 10–11 s
+apart: 21 of 150 runs for CIFAR-10, 5 of 500 for LeNet (mostly in the first minute). They do not
+depend on the input (every CIFAR-10 photo's median is between 2,103 and 2,143 ms) and happen
+between screen updates, so they come from the phone itself, such as its own background work or Java
+memory clean-up; the results can't tell which. Quote the median, which they don't change; the mean
+is about 3% higher.
+
+<br clear="right">
+
+## What gets measured
+
+| Field | Meaning |
+|---|---|
+| latency | wall-clock ms per input (`System.currentTimeMillis`), `runs` times per input after `warmup` untimed runs; median, mean ± 95% CI (from all timed runs, pauses included; within this one benchmark run, repeats can differ by about 1%), min, p90, max, throughput |
+| first run / load | the very first (cold) inference; time to load the model from the jar |
+| accuracy | top-1 (and top-5 when there are more than 5 classes) of the phone's predictions; PyTorch's accuracy on the same inputs for comparison |
+| parity | max \|phone − reference\| / max \|reference\|, where the reference is the exported model run in float64 on the PC; OK up to 1e-5 (a correct phone gives about 1e-6 or less). Checked on the phone itself (`embed_reference`) and again on the PC when the full outputs are available |
+| per-layer | each operation repeated `profile_reps` times on input 0; ms per run, share of total, MMAC/s |
+| memory | Java heap size and the heap taken by the model + inputs. When the heap growth is too low to be the model's, the report shows the heap in use after loading instead (model + inputs + about 25–30 KB of app on a Nokia 6600i); if even that is too low to be right, it says so |
+| device | `microedition.platform`, configuration, profiles |
+
+**For good measurements:** phone clocks often tick in 1–16 ms steps, so small models need more
+`runs`; keep the phone idle, charged, with other apps closed; report the device and firmware.
+The phone updates its progress screen only between timed runs (at most every 5 s) and waits for
+the redraw to finish, so screen drawing is not counted in the times.
+
+## Supported models
+
+Anything traceable by `torch.fx` built from:
+
+| | |
+|---|---|
+| convolution | `Conv2d` (stride, padding incl. `"same"`/`"valid"`, dilation, groups, depthwise), `F.conv2d` |
+| dense | `Linear` |
+| normalisation | `BatchNorm2d/1d` (folded into the preceding conv/linear when possible) |
+| activations | ReLU, ReLU6, LeakyReLU, Hardtanh, clamp, Sigmoid, Tanh, Hardsigmoid, Hardswish, SiLU, GELU (exact and tanh), ELU |
+| pooling | Max/Avg pooling (padding, dilation, `ceil_mode`, `count_include_pad`, `divisor_override`), adaptive avg/max, `mean` over H,W |
+| structure | residual `+`, per-channel `*` (squeeze-excitation), `torch.cat` on channels, scalar `+ - * /`, Flatten/view/reshape, Dropout, Identity, torchvision stochastic depth |
+| heads | Softmax, LogSoftmax |
+
+Tested end to end (PyTorch → jar → phone code) on LeNet-style nets and torchvision's
+ResNet-18, MobileNet V2/V3-small, SqueezeNet 1.1 and EfficientNet-B0. Unsupported models fail
+at export with a list of the layers that cannot run (e.g. ShuffleNet's channel shuffle uses
+`transpose`). Inputs are batch-1 tensors `(C, H, W)` or `(features,)`; the model must return
+one tensor.
+
+## Export options
+
+| option | default | |
+|---|---|---|
+| `runs` | 5 | timed runs per input |
+| `warmup` | 1 | untimed runs on input 0 before timing |
+| `profile_reps` | 5 | repetitions per layer for per-layer timing (0 = off) |
+| `weights` | `"float32"` | `"int8"`: per-output-channel int8 weights, ~4x smaller jar (computation stays float32; accuracy of the rounded model is reported) |
+| `input_dtype` | `"uint8"` | `"float32"` to store inputs exactly (4x larger); with uint8 the reference uses the rounded inputs too |
+| `max_outputs` | 100 | larger outputs are saved as top-5 only |
+| `embed_reference` | `"auto"` | PC outputs in the jar for the on-phone check: `"full"`, `"top1"` (agreement only), `"none"`; auto = full when N × classes ≤ 20000 |
+| `name` | class name | shown on the phone and in the results file name |
+| `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
+| `force` | `False` | build the jar even when the memory estimate is more than twice the limit of old phones (about 3.7 MB); otherwise `export()` raises `ModelTooBigError` and writes no files |
+| `phone_folder` | `True` | save the results file and Try it logs in `keypadml/<phone model>/` on the memory card; `False`: at its top |
+| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see [Try it](try-it.md) |
+
+## Choosing the image size and the number of inputs
+
+The phone always runs **one input at a time** (batch size 1). What you choose is the image size
+`H × W` and the number of test inputs `N`. The image size decides how much memory **one run** needs;
+`N` only adds the stored inputs and the results. Choose the image size first, then `N`.
+
+**1. Find the memory budget.** The default, 1900 KB, is what `export()` warns above and suits a
+phone with a 2 MB heap: a Nokia 6600i finished a run estimated at 1,972 KB. For another phone, run any
+small benchmark on it, look at `heap_total` in the results file and leave about 150 KB of it for the
+results page. Where the heap grows while the app runs, `heap_total` is too low: treat it as a safe
+minimum and try bigger models.
+
+**2. Find the largest image.** The memory needed, in bytes (default `input_dtype="uint8"`), is
+
+```text
+memory = 4 x parameters + 4 x activation floats + 64 KB        (weights, network buffers, app and loading;
+                                                                export() uses more above 46 layers)
+       + N x ( C x H x W                                       (one stored input)
+             + 4 x (outputs + 1)                               (the PC's outputs)
+             + 6 x (27 + 8 x runs + 13 x outputs)              (results text, for up to max_outputs outputs)
+             + 8 x runs + 100 )                                (times and answers)
+```
+
+Use `4 x N x C x H x W` for `input_dtype="float32"`. `weights="int8"` makes the jar smaller but not the
+memory: weights are float32 in the phone's memory. In a fully convolutional model the buffers grow with `H x W`, so
+doubling the side takes 4 times the buffers and 4 times the computing time. You need not work the
+buffers out by hand: let `export()` do it. Untrained weights are fine, as memory does not depend on
+their values. The model must accept different sizes (e.g. `AdaptiveAvgPool2d` before the last layer).
+
+```python
+import tempfile, warnings
+import torch, keypadml
+
+BUDGET = 1900 * 1024        # bytes of Java heap you can use
+SPEED = 1.3e6               # multiply-adds per second (1.3e6: Nokia 6600i; yours is in the report)
+warnings.simplefilter("ignore")
+
+for size in (32, 64, 96, 128, 144, 160):
+    with tempfile.TemporaryDirectory() as d:
+        info = keypadml.export(model, torch.rand(1, 3, size, size), out_dir=d).info
+    per_input = info["heap_per_input_bytes"]
+    n_max = max(0, (BUDGET - (info["heap_estimate_bytes"] - per_input)) // per_input)
+    print(f"{size}x{size}: {info['heap_estimate_bytes'] / 1024:.0f} KB for one input, "
+          f"memory allows N <= {n_max}, {info['macs'] / SPEED:.1f} s per run")
+```
+
+For the CIFAR-10 network of `examples/cifar10_cnn.py` (with an adaptive pooling layer) this gives:
+
+| Input | 1 input | Memory allows N ≤ | 50 inputs | Time per image on a Nokia 6600i (estimate, ~1.3 MMAC/s) |
+|---|---|---|---|---|
+| 32×32 | 280 KB | 374 | 493 KB | 2.2 s (measured: 2.1 s) |
+| 64×64 | 529 KB | 103 | 1,183 KB | 8.6 s |
+| 96×96 | 944 KB | 34 | 2,333 KB: does not fit | 19 s |
+| 128×128 | 1,525 KB | 8 | 3,943 KB: does not fit | 35 s |
+| 144×144 | 1,878 KB | 1 | does not fit | 44 s |
+| 160×160 | does not fit | 0 | does not fit | |
+
+`N ≤ 0` means that size does not fit even once. To go bigger, shrink the image early in the model
+(a stride-2 or stride-4 first layer, fewer channels): that is how `examples/big_input.py` fits
+256 × 256 in 1.4 MB.
+
+**3. Choose N.** Use the smallest of these three limits:
+
+| Limit | Rule |
+|---|---|
+| Memory | `n_max` from step 2. With many outputs (100 or more) the results text takes most of it: pass a smaller `max_outputs` (e.g. 10) so only the top 5 are saved |
+| Jar size | about 30 KB + 4 bytes per parameter (1 with `weights="int8"`) + `N x C x H x W`; compression usually makes it smaller. Stay under the phone's limit (Nokia 6600i: 4 MB installs; some older phones: 1 MB or 300 KB) |
+| Time | `(warmup + runs x N + profile_reps + 1) x time per image`. Example: 50 CIFAR-10 photos, `runs=3`, `warmup=1`, `profile_reps=2`: 154 × 2.1 s ≈ 5.4 minutes |
+
+`N = 1` is enough to measure latency: pass `inputs[:1], labels[:1]` and raise `runs`. The phone then
+shows that image large on the results page. Accuracy needs more: with 100 inputs
+one input is one percentage point, so 20–100 is a check that the phone agrees with PyTorch, not a
+measurement of the model's accuracy.
+
+**4. Check it.** Export with the chosen size and `N`; `print(result)` shows the memory, and
+`export()` warns and says how many inputs fit if it is too much. These are estimates: the phone
+decides. If it says *Out of memory*, halve `N` first; if `N` is already 1, use a smaller image.
+
+## Limits of old phones
+
+* **Memory.** Java heaps were often 1–4 MB. Weights are held as float32 in RAM (also with
+  `weights="int8"`): 4 KB for every 1,000 parameters. `export()` prints an estimate of the peak, and
+  warns above 1.9 MB.
+* **Loading.** A Nokia 6600i holds every jar file the app opens whole in the Java heap, so the jar
+  stores its data in 32 KB parts and the app opens one at a time.
+* **Jar size.** The limit depends on the phone. A Nokia 6600i installs a 4 MB jar from its memory card
+  (tested with a padded LeNet jar: same speed); some older phones refuse 1 MB or even 300 KB. Use
+  `weights="int8"` and fewer inputs if yours refuses.
+* **Floating point.** CLDC 1.1 is required (CLDC 1.0 has no floats). Many of these CPUs emulate
+  floating point in software, which is itself something worth measuring.
+* **Big images.** Memory grows with the image area: see
+  [Choosing the image size and the number of inputs](#choosing-the-image-size-and-the-number-of-inputs).
+
+## How it works
+
+`export()` traces the model with `torch.fx`, converts it to a small list of operations (folding
+BatchNorm, fusing activations, planning reusable buffers), and writes `model.bin`, `inputs.bin`
+and `bench.cfg` (plus `ref.bin` for the phone's own parity check and the optional
+`classes.bin`) into a jar next to a precompiled, preverified Java runtime (`java/phone/kp`,
+CLDC 1.1 / MIDP 2.0, about 30 KB in the jar). `reference.npz` and `export.json` in the output folder hold what
+`report` needs. File formats are documented in `src/keypadml/serialize.py` and
+`docs/results-format.md`.
