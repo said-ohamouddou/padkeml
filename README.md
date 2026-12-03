@@ -42,21 +42,45 @@ Optional: Java 8 or newer, to test a jar on your PC (`keypadml verify`) or in an
 
 ## Quick start
 
-**1. Export** your model with a few test inputs:
+A complete example: dataset, CNN, training and export (needs `pip install keypadml torchvision`).
 
 ```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torchvision import datasets, transforms
 import keypadml
 
-inputs, labels = keypadml.sample(test_dataset, n=50)
-result = keypadml.export(model, inputs, labels, out_dir="bench", name="LeNet")
+# 1. Dataset: MNIST handwritten digits (downloaded on first run)
+train = datasets.MNIST("data", train=True, download=True, transform=transforms.ToTensor())
+test = datasets.MNIST("data", train=False, download=True, transform=transforms.ToTensor())
+
+# 2. A small CNN: two conv blocks and a classifier
+model = nn.Sequential(
+    nn.Conv2d(1, 8, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),    # 8 x 14 x 14
+    nn.Conv2d(8, 16, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),   # 16 x 7 x 7
+    nn.Flatten(), nn.Linear(16 * 7 * 7, 10),
+)
+
+# 3. Train for one epoch (a few seconds on a CPU)
+opt = torch.optim.Adam(model.parameters(), lr=1e-3)
+for x, y in torch.utils.data.DataLoader(train, batch_size=64, shuffle=True):
+    opt.zero_grad()
+    F.cross_entropy(model(x), y).backward()
+    opt.step()
+
+# 4. Export the model with 20 test digits to bench/MNIST.jar
+inputs, labels = keypadml.sample(test, n=20)
+result = keypadml.export(model.eval(), inputs, labels, out_dir="bench", name="MNIST",
+                         class_names=[str(d) for d in range(10)])
 print(result)               # jar size, parameters, multiply-adds, memory estimate
-keypadml.verify(result)     # optional: run the phone's code on this PC
+keypadml.verify(result)     # optional (needs Java): run the phone's code on this PC
 ```
 
-**2. Run on the phone.** Copy `bench/LeNet.jar` to the phone, open it and press **Start**.
-The results are saved on the memory card in `keypadml/<phone model>/`.
+**Run it on the phone.** Copy `bench/MNIST.jar` to the phone, open it and press **Start**. The
+results are saved on the memory card in `keypadml/<phone model>/`.
 
-**3. Read the report** on your computer (a real Nokia 6600i run, shortened):
+**Read the report** on your computer. Here is a real Nokia 6600i run of a LeNet (shortened):
 
 ```text
 $ keypadml report kp_LeNet_123456.json --ref bench
