@@ -1,8 +1,20 @@
 cff-version: 1.2.0
 message: "If you use keypadml in your research, please cite it."
-title: "keypadml: benchmarking PyTorch CNNs on legacy Java ME phones"
+title: "keypadml: run and benchmark PyTorch CNNs on old Java ME feature phones"
 type: software
 authors:
-  - name: "Said Ohamouddou"
+  - family-names: "Ohamouddou"
+    given-names: "Said"
 license: Apache-2.0
 version: 0.4.0
+date-released: 2026-12-03
+doi: 10.5281/zenodo.24793227
+repository-code: "https://github.com/said-ohamouddou/padkeml"
+url: "https://pypi.org/project/keypadml/"
+keywords:
+  - pytorch
+  - tinyml
+  - java-me
+  - feature-phones
+  - on-device-inference
+  - benchmarking

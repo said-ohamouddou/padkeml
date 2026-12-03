@@ -7,6 +7,13 @@
 <p align="center"><b>Run and benchmark PyTorch CNNs on old Java ME feature phones.</b></p>
 
 <p align="center">
+  <a href="https://pypi.org/project/keypadml/"><img src="https://img.shields.io/pypi/v/keypadml" alt="PyPI version"></a>
+  <a href="https://doi.org/10.5281/zenodo.24793227"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24793227-blue" alt="DOI 10.5281/zenodo.24793227"></a>
+  <a href="https://github.com/said-ohamouddou/padkeml/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a>
+  <a href="https://hits.sh/github.com/said-ohamouddou/padkeml/"><img src="https://hits.sh/github.com/said-ohamouddou/padkeml.svg?label=visits&color=blue" alt="Visits"></a>
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokia6600i_cifar10.png" height="300"
        alt="Nokia 6600i slide showing the results page of a CIFAR-10 ResNet-8: top-1 95%, median 8389 ms, parity OK, and eight test photos with their predicted classes">
   <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokia6210_pets.png" height="300"
@@ -178,6 +185,22 @@ downloads ProGuard and the CLDC/MIDP API jars; none of them is bundled. Jars you
 model's weights and inputs, so check their licences before sharing them. "Java" and other names are
 trademarks of their owners.
 
-## Citing
+## How to cite
 
-See [`CITATION.cff`](https://github.com/said-ohamouddou/padkeml/blob/main/CITATION.cff).
+If you use keypadml in your research, please cite it
+([DOI 10.5281/zenodo.24793227](https://doi.org/10.5281/zenodo.24793227)):
+
+```bibtex
+@software{ohamouddou_keypadml_2026,
+  author    = {Ohamouddou, Said},
+  title     = {keypadml: run and benchmark PyTorch CNNs on old Java ME feature phones},
+  year      = {2026},
+  version   = {0.4.0},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24793227},
+  url       = {https://github.com/said-ohamouddou/padkeml}
+}
+```
+
+The same information is in [`CITATION.cff`](https://github.com/said-ohamouddou/padkeml/blob/main/CITATION.cff)
+(GitHub's "Cite this repository" button).
