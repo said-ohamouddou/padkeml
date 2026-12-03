@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 (2026-12-03)
+
+* README: the quick-start example now makes a jar with Try it (camera and photos), trained on
+  dark-on-white digits so that a photo of a digit written on paper is read. No change to the library.
+
 ## 0.3.1 (2026-12-03)
 
 * README: a complete quick-start example (MNIST, a small CNN, one epoch of training, export and
