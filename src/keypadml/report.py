@@ -163,7 +163,7 @@ class Report:
     def _attach(self, ref: Path):
         npz = ref / "reference.npz" if ref.is_dir() else ref
         info = npz.parent / "export.json"
-        data = np.load(npz)
+        data = np.load(npz, allow_pickle=False)
         self.reference = {k: data[k] for k in data.files}
         if info.exists():
             self.export_info = json.loads(info.read_text())

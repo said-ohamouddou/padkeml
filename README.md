@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.png" width="138" alt="keypadml logo: a pixel-art feature phone whose green screen shows a rising bar chart">
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/logo.png" width="138" alt="keypadml logo: a pixel-art feature phone whose green screen shows a rising bar chart">
 </p>
 
 <h1 align="center">keypadml</h1>
@@ -7,15 +7,15 @@
 <p align="center"><b>Run and benchmark PyTorch CNNs on old Java ME feature phones.</b></p>
 
 <p align="center">
-  <img src="docs/screenshots/nokia6600i_cifar10.png" height="300"
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokia6600i_cifar10.png" height="300"
        alt="Nokia 6600i slide showing the results page of a CIFAR-10 ResNet-8: top-1 95%, median 8389 ms, parity OK, and eight test photos with their predicted classes">
-  <img src="docs/screenshots/nokia6210_pets.png" height="300"
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokia6210_pets.png" height="300"
        alt="Nokia 6210 Navigator showing the results page of a cat-or-dog network at 88 by 88 pixels: a dog photo predicted as dog with 92%, median 1248 ms, parity OK">
-  <img src="docs/screenshots/sonyericssonc902_pets.png" height="300"
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/sonyericssonc902_pets.png" height="300"
        alt="Sony Ericsson C902 showing the results page of a cat-or-dog network at 96 by 96 pixels: a dog photo predicted as dog with 91%, median 6119 ms, parity OK">
-  <img src="docs/screenshots/nokiae72_fmnist.png" height="300"
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokiae72_fmnist.png" height="300"
        alt="Nokia E72 showing the results page of a Fashion-MNIST LeNet: top-1 90%, median 121 ms, parity OK, and four clothing images with their predicted classes">
-  <img src="docs/screenshots/nokiac7_mnist.png" height="300"
+  <img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/nokiac7_mnist.png" height="300"
        alt="Nokia C7 showing the results page of an MNIST LeNet: top-1 100%, median 95 ms, parity OK, and four handwritten digits with their predicted classes">
 </p>
 <p align="center"><sub>Nokia 6600i slide · Nokia 6210 Navigator · Sony Ericsson C902 · Nokia E72 · Nokia C7</sub></p>
@@ -90,8 +90,8 @@ The same 20 benchmark jars ran on four phones. Median time per input:
   installing it.
 - **Memory is the limit:** a 2 MB heap fits colour images up to about 300 × 300.
 
-Full tables (image size, five architectures, nine tasks): [docs/benchmark-results.md](docs/benchmark-results.md).
-Raw files: [`results/`](results/).
+Full tables (image size, five architectures, nine tasks): [docs/benchmark-results.md](https://github.com/said-ohamouddou/padkeml/blob/main/docs/benchmark-results.md).
+Raw files: [`results/`](https://github.com/said-ohamouddou/padkeml/tree/main/results/).
 
 ## Features
 
@@ -103,17 +103,17 @@ Raw files: [`results/`](results/).
 - **Results page on the phone:** test inputs as pictures with the predicted class, green when right
   and red when wrong.
 - **Try it:** image models can also classify a **camera snapshot** or a **photo** from the memory card.
-  See [docs/try-it.md](docs/try-it.md).
+  See [docs/try-it.md](https://github.com/said-ohamouddou/padkeml/blob/main/docs/try-it.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [User guide](docs/guide.md) | Workflow, examples, export options, supported models, choosing image size and number of inputs, limits of old phones |
-| [Try it](docs/try-it.md) | Camera and photo mode |
-| [Benchmark results](docs/benchmark-results.md) | All results on the four phones |
-| [Benchmark plan](docs/benchmark-plan.md) | How the 20 benchmark jars were made and run |
-| [Results file format](docs/results-format.md) | The JSON file the phone saves |
+| [User guide](https://github.com/said-ohamouddou/padkeml/blob/main/docs/guide.md) | Workflow, examples, export options, supported models, choosing image size and number of inputs, limits of old phones |
+| [Try it](https://github.com/said-ohamouddou/padkeml/blob/main/docs/try-it.md) | Camera and photo mode |
+| [Benchmark results](https://github.com/said-ohamouddou/padkeml/blob/main/docs/benchmark-results.md) | All results on the four phones |
+| [Benchmark plan](https://github.com/said-ohamouddou/padkeml/blob/main/docs/benchmark-plan.md) | How the 20 benchmark jars were made and run |
+| [Results file format](https://github.com/said-ohamouddou/padkeml/blob/main/docs/results-format.md) | The JSON file the phone saves |
 
 ## Licence
 
@@ -124,4 +124,4 @@ trademarks of their owners.
 
 ## Citing
 
-See [`CITATION.cff`](CITATION.cff).
+See [`CITATION.cff`](https://github.com/said-ohamouddou/padkeml/blob/main/CITATION.cff).

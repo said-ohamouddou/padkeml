@@ -89,11 +89,11 @@ def device_profile(emulator_jar, folder: Path, width: int, height: int) -> str:
         if xml.count(old) != 1:
             raise RuntimeError("unexpected MicroEmulator device file; cannot set the screen size")
         xml = xml.replace(old, new)
-    d = folder / "rbdevice"
+    d = folder / "kpdevice"
     d.mkdir(parents=True, exist_ok=True)
     (d / "device.xml").write_text(xml, encoding="utf-8")
     (d / "normal.png").write_bytes(_png(width, height))
-    return "rbdevice/device.xml"
+    return "kpdevice/device.xml"
 
 
 def emulate(export, java: str | None = None, width: int = 240, height: int = 320) -> int:

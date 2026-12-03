@@ -389,7 +389,7 @@ def test_emulator_device_profile(tmp_path):
     assert "<width>240</width>\n            <height>320</height>" in xml
     assert "<width>240</width>\n            <height>276</height>" in xml
     assert "<x>170</x>\n                <y>303</y>" in xml and 'resizable="false"' in xml
-    png = (tmp_path / "dev" / "rbdevice" / "normal.png").read_bytes()
+    png = (tmp_path / "dev" / "kpdevice" / "normal.png").read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (240, 320)
 
 
