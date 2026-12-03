@@ -5,6 +5,16 @@ type: software
 authors:
   - family-names: "Ohamouddou"
     given-names: "Said"
+    affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+  - family-names: "El Afia"
+    given-names: "Hanaa"
+    affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+  - family-names: "El Afia"
+    given-names: "Abdellatif"
+    affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+  - family-names: "Chiheb"
+    given-names: "Raddouane"
+    affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
 license: Apache-2.0
 version: 0.4.0
 date-released: 2026-12-03
@@ -18,3 +28,25 @@ keywords:
   - feature-phones
   - on-device-inference
   - benchmarking
+preferred-citation:
+  type: generic
+  title: "keypadml: run and benchmark PyTorch CNNs on old Java ME feature phones"
+  authors:
+    - family-names: "Ohamouddou"
+      given-names: "Said"
+      affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+    - family-names: "El Afia"
+      given-names: "Hanaa"
+      affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+    - family-names: "El Afia"
+      given-names: "Abdellatif"
+      affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+    - family-names: "Chiheb"
+      given-names: "Raddouane"
+      affiliation: "École Nationale Supérieure d'Informatique et d'Analyse des Systèmes (ENSIAS), Mohammed V University in Rabat"
+  year: 2026
+  month: 12
+  publisher:
+    name: "Zenodo"
+  doi: 10.5281/zenodo.24794291
+  url: "https://doi.org/10.5281/zenodo.24794291"

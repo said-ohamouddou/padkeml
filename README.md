@@ -8,7 +8,8 @@
 
 <p align="center">
   <a href="https://pypi.org/project/keypadml/"><img src="https://img.shields.io/pypi/v/keypadml" alt="PyPI version"></a>
-  <a href="https://doi.org/10.5281/zenodo.24793227"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24793227-blue" alt="DOI 10.5281/zenodo.24793227"></a>
+  <a href="https://doi.org/10.5281/zenodo.24794291"><img src="https://img.shields.io/badge/paper-10.5281%2Fzenodo.24794291-b31b1b" alt="Paper: DOI 10.5281/zenodo.24794291"></a>
+  <a href="https://doi.org/10.5281/zenodo.24793227"><img src="https://img.shields.io/badge/code%20DOI-10.5281%2Fzenodo.24793227-blue" alt="Code: DOI 10.5281/zenodo.24793227"></a>
   <a href="https://github.com/said-ohamouddou/padkeml/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a>
   <a href="https://hits.sh/github.com/said-ohamouddou/padkeml/"><img src="https://hits.sh/github.com/said-ohamouddou/padkeml.svg?label=visits&color=blue" alt="Visits"></a>
 </p>
@@ -187,20 +188,28 @@ trademarks of their owners.
 
 ## How to cite
 
-If you use keypadml in your research, please cite it
-([DOI 10.5281/zenodo.24793227](https://doi.org/10.5281/zenodo.24793227)):
+The paper describing keypadml and the benchmark is available at
+[doi.org/10.5281/zenodo.24794291](https://doi.org/10.5281/zenodo.24794291). If you use keypadml in your
+research, please cite it:
 
 ```bibtex
-@software{ohamouddou_keypadml_2026,
-  author    = {Ohamouddou, Said},
-  title     = {keypadml: run and benchmark PyTorch CNNs on old Java ME feature phones},
-  year      = {2026},
-  version   = {0.4.0},
-  publisher = {Zenodo},
-  doi       = {10.5281/zenodo.24793227},
-  url       = {https://github.com/said-ohamouddou/padkeml}
+@misc{ohamouddou_2026_24794291,
+  author       = {Ohamouddou, Said and
+                  El Afia, Hanaa and
+                  El Afia, Abdellatif and
+                  Chiheb, Raddouane},
+  title        = {keypadml: run and benchmark PyTorch CNNs on old
+                   Java ME feature phones
+                  },
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24794291},
+  url          = {https://doi.org/10.5281/zenodo.24794291},
 }
 ```
 
+The software itself (code, benchmark results) is archived as
+[doi.org/10.5281/zenodo.24793227](https://doi.org/10.5281/zenodo.24793227).
 The same information is in [`CITATION.cff`](https://github.com/said-ohamouddou/padkeml/blob/main/CITATION.cff)
 (GitHub's "Cite this repository" button).
