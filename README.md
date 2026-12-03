@@ -63,12 +63,18 @@ model = nn.Sequential(
     nn.Flatten(), nn.Linear(16 * 7 * 7, 10),
 )
 
-# 3. Train for one epoch (a few seconds on a CPU)
+# 3. Train for 5 epochs (under a minute on a CPU; about 98% test accuracy)
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
-for x, y in torch.utils.data.DataLoader(train, batch_size=64, shuffle=True):
-    opt.zero_grad()
-    F.cross_entropy(model(x), y).backward()
-    opt.step()
+loader = torch.utils.data.DataLoader(train, batch_size=64, shuffle=True)
+x_test, y_test = next(iter(torch.utils.data.DataLoader(test, batch_size=len(test))))
+for epoch in range(5):
+    for x, y in loader:
+        opt.zero_grad()
+        F.cross_entropy(model(x), y).backward()
+        opt.step()
+    with torch.no_grad():
+        acc = (model(x_test).argmax(1) == y_test).float().mean()
+    print(f"epoch {epoch + 1}: test accuracy {acc:.1%}")
 
 # 4. Export the model with 20 test digits to bench/MNIST.jar
 inputs, labels = keypadml.sample(test, n=20)
