@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.1 (2026-12-03)
+
+* README: a complete quick-start example (MNIST, a small CNN, one epoch of training, export and
+  check on the PC), shorter overview, and links that work on PyPI. No change to the library.
+
+## 0.3.0 (2026-12-03)
 
 * **Benchmark results on real phones.** The 20 benchmark jars ran on a Nokia 6600i slide, 6210 Navigator,
   E72 and C7; the results files are in `results/<phone model>/` and summarised in the README and
