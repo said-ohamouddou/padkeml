@@ -1,11 +1,11 @@
-MIDlet-1: Big288, /rb/icon.png, rb.BenchMIDlet
-MIDlet-Icon: /rb/icon.png
+MIDlet-1: Big288, /kp/icon.png, kp.BenchMIDlet
+MIDlet-Icon: /kp/icon.png
 MIDlet-Name: Big288
-MIDlet-Vendor: retrobench
+MIDlet-Vendor: keypadml
 MIDlet-Version: 1.0.0
-MIDlet-Description: retrobench benchmark
+MIDlet-Description: keypadml benchmark
 MicroEdition-Configuration: CLDC-1.1
 MicroEdition-Profile: MIDP-2.0
-Created-By: retrobench 0.3.0
+Created-By: keypadml 0.4.0
 MIDlet-Jar-URL: Big288.jar
-MIDlet-Jar-Size: 243898
+MIDlet-Jar-Size: 280139

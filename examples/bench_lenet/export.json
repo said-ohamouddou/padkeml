@@ -1,5 +1,5 @@
 {
-  "retrobench_version": "0.3.0",
+  "keypadml_version": "0.4.0",
   "torch_version": "2.4.1+cu118",
   "python_version": "3.12.4",
   "name": "LeNet",
@@ -116,11 +116,31 @@
   "results_heap_bytes": 132200,
   "heap_per_input_bytes": 2150,
   "heap_estimate_bytes": 550880,
-  "jar_bytes": 281344,
+  "jar_bytes": 317654,
   "output_size": 10,
+  "class_names": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+  ],
+  "photo": {
+    "mean": [
+      0.1307
+    ],
+    "std": [
+      0.3081
+    ],
+    "digits": true
+  },
   "conversion_rel_diff": 1.60760415782911e-07,
   "torch_accuracy": 0.97,
-  "torch_accuracy_float_inputs": 0.97,
   "export_accuracy": 0.97,
   "warnings": [],
   "embedded_reference": "full",

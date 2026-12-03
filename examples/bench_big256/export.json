@@ -1,9 +1,9 @@
 {
-  "retrobench_version": "0.3.0",
+  "keypadml_version": "0.4.0",
   "torch_version": "2.4.1+cu118",
   "python_version": "3.12.4",
   "name": "Big256",
-  "model_id": "0215eb7d8d3c",
+  "model_id": "f785892c01fe",
   "model_class": "BigInputNet",
   "n_inputs": 1,
   "input_shape": [
@@ -120,7 +120,7 @@
   "results_heap_bytes": 1210,
   "heap_per_input_bytes": 197862,
   "heap_estimate_bytes": 1410254,
-  "jar_bytes": 228609,
+  "jar_bytes": 264850,
   "output_size": 10,
   "class_names": [
     "airplane",
@@ -134,9 +134,21 @@
     "ship",
     "truck"
   ],
-  "conversion_rel_diff": 2.0891028727408318e-07,
+  "photo": {
+    "mean": [
+      0.4914,
+      0.4822,
+      0.4465
+    ],
+    "std": [
+      0.247,
+      0.2435,
+      0.2616
+    ],
+    "digits": false
+  },
+  "conversion_rel_diff": 5.518155678659303e-07,
   "torch_accuracy": 0.0,
-  "torch_accuracy_float_inputs": 0.0,
   "export_accuracy": 0.0,
   "warnings": [],
   "embedded_reference": "full",

@@ -70,9 +70,16 @@ The camera and photo mode is described in [try-it.md](try-it.md), the results fi
 
 | Script | Data | Model | Jar | Accuracy | On a Nokia 6600i |
 |---|---|---|---|---|---|
-| `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 279 KB | 97% on the 100 digits | measured: 317 ms per digit |
-| `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 298 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
-| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 34.8 s per image (36.1 s in an earlier run), same answer as PyTorch, parity 4.3e-7; 288 × 288: 41.3 s, 1,636 KB for model + inputs, parity 2.3e-7 |
+| `examples/mnist_lenet.py` → `examples/bench_lenet/` | MNIST digits, 100 in the jar | LeNet, 61,706 weights, 0.42 M multiply-adds | 310 KB | 97% on the 100 digits | measured: 317 ms per digit |
+| `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 329 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
+| `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 259 KB | 58.7% on the enlarged test set | measured with an earlier build of this example (same network, other weights)*: 34.8 s per image, parity 4.3e-7; 288 × 288: 41.3 s, 1,636 KB for model + inputs, parity 2.3e-7 |
+
+
+The example jars are built with keypadml 0.4.0 and offer **Try it** (LeNet in digit mode, so it reads
+photos of handwritten digits). The LeNet and CIFAR-10 jars hold the same models and test inputs (same
+model ids) as the jars measured on the Nokia 6600i. *The big-input network trains on the GPU, which is
+not bit-for-bit reproducible, so its weights differ from the measured build; its time and memory depend
+on the network, not the weights, and are the same.
 
 <p align="center">
   <img src="screenshots/results-page-cifar10.png" width="240"

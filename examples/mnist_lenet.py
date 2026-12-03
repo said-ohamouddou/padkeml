@@ -65,7 +65,8 @@ def main():
 
     inputs, labels = keypadml.sample(test, n=a.n)
     result = keypadml.export(model, inputs, labels, out_dir=a.out, name="LeNet", runs=5, warmup=2,
-                               weights="int8" if a.int8 else "float32")
+                             weights="int8" if a.int8 else "float32", class_names=[str(d) for d in range(10)],
+                             photo=dict(mean=[0.1307], std=[0.3081], digits=True))  # Try it: photos of digits
     print(result)
     try:
         print(keypadml.verify(result))

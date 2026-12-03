@@ -451,7 +451,7 @@ def test_heap_warning_says_how_many_inputs_fit(tmp_path):
 
 def test_old_results_get_input_shape_from_the_export():
     """0.2 text files carry no shape: the report takes it from the export folder."""
-    rep = keypadml.report(DATA / "nokia6600i_lenet_v0.2.txt", ref=DATA.parent.parent / "examples" / "bench_lenet")
+    rep = keypadml.report(DATA / "nokia6600i_lenet_v0.2.txt", ref=DATA / "nokia6600i_lenet_ref")
     assert rep.input_shape() == "1x28x28" and rep.batch_size == 1
     assert "100 inputs x 5 runs (+2 warm-up), input 1x28x28, batch 1, 61,706 parameters" in str(rep)
     assert keypadml.report(DATA / "nokia6600i_lenet_v0.2.txt").input_shape() is None

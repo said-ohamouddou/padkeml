@@ -88,8 +88,8 @@ def main():
 
     inputs, labels = keypadml.sample(test, n=a.n)
     result = keypadml.export(model, inputs, labels, out_dir=a.out, name="CIFAR10", runs=3, warmup=1,
-                               profile_reps=2, weights="int8" if a.int8 else "float32",
-                               class_names=test.classes)
+                             profile_reps=2, weights="int8" if a.int8 else "float32",
+                             class_names=test.classes, photo=dict(mean=MEAN, std=STD))  # Try it
     print(result)
     macs = result.info["macs"]
     timed = a.n * 3 + 1 + 2

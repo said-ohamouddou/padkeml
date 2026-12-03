@@ -98,7 +98,8 @@ def main():
         print(f"\n{size}x{size}: the photo is a {test.classes[label[0]]}; PyTorch says {test.classes[p.argmax()]} "
               f"({p.max():.0%})")
         result = keypadml.export(model, x, label, out_dir=HERE / f"bench_big{size}", name=f"Big{size}",
-                                   runs=3, warmup=1, profile_reps=1, class_names=test.classes)
+                                 runs=3, warmup=1, profile_reps=1, class_names=test.classes,
+                                 photo=dict(mean=MEAN, std=STD))  # Try it
         print(result)
         macs = result.info["macs"]
         print(f"On a Nokia 6600i (~{NOKIA_MMACS} MMAC/s): about {macs / NOKIA_MMACS / 1e6:.0f} s per run, "

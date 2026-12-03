@@ -1,0 +1,7 @@
+keypadml
+Copyright 2026 Said Ohamouddou
+https://github.com/said-ohamouddou/padkeml
+
+This product includes software developed by Said Ohamouddou, licensed under the
+Apache License, Version 2.0. The digit preparation in java/phone/kp/Digits.java
+comes from TinySCAN (MIT licence, Copyright 2026 Said Ohamouddou).

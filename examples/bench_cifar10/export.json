@@ -1,5 +1,5 @@
 {
-  "retrobench_version": "0.3.0",
+  "keypadml_version": "0.4.0",
   "torch_version": "2.4.1+cu118",
   "python_version": "3.12.4",
   "name": "CIFAR10",
@@ -120,7 +120,7 @@
   "results_heap_bytes": 60500,
   "heap_per_input_bytes": 4326,
   "heap_estimate_bytes": 499092,
-  "jar_bytes": 300709,
+  "jar_bytes": 336927,
   "output_size": 10,
   "class_names": [
     "airplane",
@@ -134,9 +134,21 @@
     "ship",
     "truck"
   ],
+  "photo": {
+    "mean": [
+      0.4914,
+      0.4822,
+      0.4465
+    ],
+    "std": [
+      0.247,
+      0.2435,
+      0.2616
+    ],
+    "digits": false
+  },
   "conversion_rel_diff": 2.675311198505564e-07,
   "torch_accuracy": 0.92,
-  "torch_accuracy_float_inputs": 0.92,
   "export_accuracy": 0.92,
   "warnings": [],
   "embedded_reference": "full",
