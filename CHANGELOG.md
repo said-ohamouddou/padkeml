@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (2026-12-03)
+
+* **Try it reads handwritten digits.** `export(..., photo=dict(mean=..., std=..., digits=True))` for
+  MNIST-style (1, 28, 28) models: the phone finds the digit in a camera snapshot or photo and makes it an
+  MNIST digit (inverted to white on black, lighting evened out, thin strokes thickened, fitted into 20x20
+  and centred by mass) before the model reads it, so a model trained on plain MNIST reads digits written
+  on paper. Snapshots are taken at 640x480 when memory allows. `keypadml.prepare_photo(..., digits=True,
+  camera=True)` and `keypadml.photo.prepare_digit` reproduce it on the PC, bit for bit (tested against
+  the phone's Java code). The steps are those of TinySCAN (MIT licence, Said Ohamouddou).
+* **New Try it answer page:** what the model saw, the answer in big type, how sure it is, and a bar per
+  class (every class for up to 10 short class names, the five most likely otherwise).
+
 ## 0.3.2 (2026-12-03)
 
 * README: the quick-start example now makes a jar with Try it (camera and photos), trained on

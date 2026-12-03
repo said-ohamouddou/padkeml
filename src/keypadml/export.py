@@ -129,7 +129,10 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
             "Try it" (classify a camera snapshot or a photo from its memory card). Photos become
             inputs as (pixel / 255 - mean) / std per channel, as torchvision's Normalize, after a
             centre crop to the input's shape (keypadml.prepare_photo does exactly the same on
-            the PC). Use the mean and std the model was trained with.
+            the PC). Use the mean and std the model was trained with. digits=True, for MNIST-style
+            (1, 28, 28) digit models: the phone first finds the handwritten digit in the picture and
+            makes it an MNIST digit (white on black, thick strokes, fitted into 20x20 and centred),
+            so a model trained on plain MNIST reads photos of digits written on paper.
         phone_folder: save the results file (and Try it logs) in <memory card>/keypadml/<phone model>/,
             the model as the phone names itself (e.g. Nokia6600i-1c), so one card can collect several
             phones' results; False: at the top of the memory card.
@@ -203,7 +206,8 @@ def export(model: torch.nn.Module, inputs, labels=None, *, out_dir, name: str | 
         "ref_parts": len(parts.get("ref.bin", ())), "phone_folder": int(bool(phone_folder)),
         # float32 values written exactly, so the phone parses the same numbers prepare_photo uses
         **({"photo_mean": ",".join(repr(float(np.float32(v))) for v in photo["mean"]),
-            "photo_std": ",".join(repr(float(np.float32(v))) for v in photo["std"])} if photo else {}),
+            "photo_std": ",".join(repr(float(np.float32(v))) for v in photo["std"]),
+            **({"photo_digits": 1} if photo["digits"] else {})} if photo else {}),
     })
 
     def acc(out):

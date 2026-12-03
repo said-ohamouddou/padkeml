@@ -46,6 +46,8 @@ public final class Bench {
     public int[] inputShape;
     /** "Try it" (export(photo=...)): photo pixels become inputs as (p / 255 - mean) / std; null = no Try it. */
     public float[] photoMean, photoStd;
+    /** Digit models (photo=dict(..., digits=True)): pictures are prepared as MNIST digits (kp.Digits) first. */
+    public boolean photoDigits;
     /** Save files in <card>/keypadml/<phone model>/ (export(phone_folder=True)), else next to it. */
     public boolean phoneFolder = true;
 
@@ -87,6 +89,7 @@ public final class Bench {
         else if (k.equals("input_shape")) inputShape = ints(v);
         else if (k.equals("photo_mean")) photoMean = floats(v);
         else if (k.equals("photo_std")) photoStd = floats(v);
+        else if (k.equals("photo_digits")) photoDigits = v.equals("1");
         else if (k.equals("phone_folder")) phoneFolder = !v.equals("0");
     }
 

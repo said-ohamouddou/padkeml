@@ -153,7 +153,7 @@ one tensor.
 | `class_names` | none | one name per output (e.g. `["cat", "dog", …]`), shown on the phone's results page instead of class numbers |
 | `force` | `False` | build the jar even when the memory estimate is more than twice the limit of old phones (about 3.7 MB); otherwise `export()` raises `ModelTooBigError` and writes no files |
 | `phone_folder` | `True` | save the results file and Try it logs in `keypadml/<phone model>/` on the memory card; `False`: at its top |
-| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark, see [Try it](try-it.md) |
+| `photo` | none | `dict(mean=[…], std=[…])`, the normalisation the model was trained with: the phone then offers **Try it** (camera and photos) after the benchmark; add `digits=True` for MNIST-style digit models, see [Try it](try-it.md) |
 
 ## Choosing the image size and the number of inputs
 

@@ -15,6 +15,18 @@ result = keypadml.export(model, inputs, labels, out_dir="bench", class_names=["c
   channel. `keypadml.prepare_photo(image, input_shape, mean, std)` does exactly the same on the PC
   (the tests check that both give identical inputs), so you can measure your model's accuracy on
   photos prepared the phone's way before you go to the phone.
+* **Digit models.** For MNIST-style models (input `(1, 28, 28)`), pass
+  `photo=dict(mean=..., std=..., digits=True)`. The phone then prepares a picture of a handwritten digit
+  as the MNIST images were made: it inverts dark ink on light paper to a white digit on black, evens out
+  the lighting, finds the digit (Otsu threshold, ignoring specks and the picture's edges), thickens thin
+  pen strokes, fits it into 20x20 and centres it by its centre of mass in 28x28. Camera snapshots are
+  taken at 640x480 when memory allows, and their centre square (80% of the short side) is used, as for
+  photos bigger than 800x600. A model trained on plain MNIST then reads photos of digits on paper;
+  `keypadml.prepare_photo(..., digits=True, camera=True)` reproduces these steps on the PC, bit for bit.
+  If no digit is found, the phone says so.
+* **The answer page** shows the picture the model saw, its answer in big type and how sure it is, and a
+  bar per class: every class for up to 10 classes with short names (digits), the five most likely
+  classes otherwise.
 * **Memory.** A decoded picture takes 4 bytes per pixel of Java heap, next to the model. The phone
   checks the free memory before taking a snapshot or opening a photo, and says when a picture does
   not fit (and what size would) instead of crashing. The snapshot is the smallest of 160x120,

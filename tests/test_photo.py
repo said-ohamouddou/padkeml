@@ -12,7 +12,7 @@ import torch.nn as nn
 
 import keypadml
 from keypadml.jarfile import runtime_dir
-from keypadml.photo import crop_box, photo_settings, prepare_photo
+from keypadml.photo import crop_box, photo_settings, prepare_digit, prepare_photo
 from keypadml.runner import find_java
 
 from .conftest import needs_java
@@ -75,7 +75,15 @@ def test_crop_box_keeps_the_centre_with_the_input_aspect():
 
 def test_photo_settings_checked():
     assert photo_settings(None, (3, 8, 8)) is None
-    assert photo_settings(dict(mean=0.5, std=0.25), (3, 8, 8)) == {"mean": [0.5] * 3, "std": [0.25] * 3}
+    assert photo_settings(dict(mean=0.5, std=0.25), (3, 8, 8)) == {"mean": [0.5] * 3, "std": [0.25] * 3,
+                                                                   "digits": False}
+    assert photo_settings(dict(mean=0, std=1, digits=True), (1, 28, 28))["digits"] is True
+    with pytest.raises(ValueError, match="digits=True needs"):
+        photo_settings(dict(mean=0, std=1, digits=True), (3, 28, 28))
+    with pytest.raises(ValueError, match="digits=True needs"):
+        photo_settings(dict(mean=0, std=1, digits=True), (1, 32, 32))
+    with pytest.raises(ValueError, match="unknown keys"):
+        photo_settings(dict(mean=0, std=1, digit=True), (1, 28, 28))
     with pytest.raises(ValueError, match="image inputs"):
         photo_settings(IMAGENET, (10,))
     with pytest.raises(ValueError, match="image inputs"):
@@ -113,7 +121,8 @@ def test_export_writes_photo_settings(tmp_path):
     vals = dict(line.split("=", 1) for line in cfg.splitlines())
     assert np.array_equal(np.float32(vals["photo_mean"].split(",")), np.float32(IMAGENET["mean"]))
     assert np.array_equal(np.float32(vals["photo_std"].split(",")), np.float32(IMAGENET["std"]))
-    assert res.info["photo"] == {"mean": IMAGENET["mean"], "std": IMAGENET["std"]}
+    assert res.info["photo"] == {"mean": IMAGENET["mean"], "std": IMAGENET["std"], "digits": False}
+    assert "photo_digits" not in vals
     res2 = keypadml.export(model, torch.randn(2, 3, 16, 16), out_dir=tmp_path / "b", name="t")
     with zipfile.ZipFile(res2.jar) as z:
         assert "photo_" not in z.read("bench.cfg").decode()
@@ -271,3 +280,97 @@ def test_decoder_header_gives_size_and_thumbnail_even_when_it_cannot_decode(tmp_
         w, h, thumb, *problem = java_info(p)
         assert (w, h, thumb) == ("800", "600", str(len(small.getvalue())))
         assert (problem[0] == "progressive") if progressive else (problem == ["ok"])
+
+
+# ------------------------------------------------------------------ digit models (Digits.java)
+
+def java_digits(tmp_path, img, crop):
+    h_src, w_src, _ = img.shape
+    argb = (0xFF << 24) | (img[..., 0].astype(np.int64) << 16) | (img[..., 1].astype(np.int64) << 8) | img[..., 2]
+    data = struct.pack(">3i", w_src, h_src, int(crop)) + argb.astype(np.uint32).astype(">u4").tobytes()
+    (tmp_path / "din.bin").write_bytes(data)
+    subprocess.run([find_java(), "-cp", str(runtime_dir("phone")) + ":" + str(runtime_dir("desktop")),
+                    "kp.desktop.PhotoRun", "digits", str(tmp_path / "din.bin"), str(tmp_path / "dout.bin")], check=True)
+    out = (tmp_path / "dout.bin").read_bytes()
+    if struct.unpack(">i", out[:4])[0] == 0:
+        return None
+    return np.frombuffer(out[4:], ">f4").astype(np.float32)
+
+
+def _digit_photo(w, h, shape="7", pen=6, paper=200, ink=60, light=30, seed=0):
+    """A photo-like picture of a handwritten digit: strokes on paper, uneven light and noise."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed)
+    im = PIL.new("L", (w, h), 0)
+    d = ImageDraw.Draw(im)
+    cx, cy, s = w // 2, h // 2, min(w, h) // 4
+    if shape == "7":
+        d.line([(cx - s, cy - s), (cx + s, cy - s), (cx - s // 3, cy + s)], fill=255, width=pen)
+    elif shape == "0":
+        d.ellipse([cx - s * 2 // 3, cy - s, cx + s * 2 // 3, cy + s], outline=255, width=pen)
+    elif shape == "1":
+        d.line([(cx - s // 3, cy - s * 2 // 3), (cx, cy - s), (cx, cy + s)], fill=255, width=pen)
+    elif shape == "4":
+        d.line([(cx + s // 3, cy + s), (cx + s // 3, cy - s), (cx - s, cy + s // 4), (cx + s * 2 // 3, cy + s // 4)],
+               fill=255, width=pen)
+    mask = np.asarray(im, np.float32) / 255
+    grad = np.linspace(-light, light, w, dtype=np.float32)[None, :]
+    grey = paper + grad - (paper + grad - ink) * mask + rng.normal(0, 5, mask.shape)
+    g = np.clip(grey, 0, 255).astype(np.uint8)
+    return np.stack([g, g, np.clip(g.astype(int) - 8, 0, 255).astype(np.uint8)], -1)
+
+
+@needs_java
+@pytest.mark.parametrize("size, kw, crop", [
+    ((160, 120), dict(shape="7", pen=3), True),                 # small camera snapshot, thin pen
+    ((640, 480), dict(shape="0", pen=6), True),                 # big snapshot: shrunk by 3
+    ((320, 240), dict(shape="1", pen=10, light=60), True),      # thick marker, strong light gradient
+    ((300, 300), dict(shape="4", pen=4), False),                # a whole photo
+    ((200, 260), dict(shape="7", paper=40, ink=220), False),    # chalk on a blackboard: no inversion
+    ((97, 61), dict(shape="0", pen=2, paper=150, ink=90), True),  # odd size, low contrast
+])
+def test_digits_java_and_python_identical(tmp_path, size, kw, crop):
+    img = _digit_photo(*size, seed=sum(size), **kw)
+    py = prepare_digit(img, camera=crop)
+    jv = java_digits(tmp_path, img, crop)
+    assert py is not None and jv is not None
+    np.testing.assert_array_equal(py, jv)          # bit for bit
+    a = py.reshape(28, 28)
+    ys, xs = np.nonzero(a > 0.5)
+    assert a.max() == 1 and a.min() == 0           # white digit on black, as MNIST
+    assert 9 <= ys.mean() <= 19 and 9 <= xs.mean() <= 19
+    assert max(np.ptp(ys), np.ptp(xs)) <= 20       # fitted into 20 x 20
+
+
+@needs_java
+def test_digits_none_found_on_a_blank_page(tmp_path):
+    img = np.full((120, 160, 3), 190, np.uint8)
+    assert prepare_digit(img, camera=True) is None
+    assert java_digits(tmp_path, img, True) is None
+    with pytest.raises(ValueError, match="no digit"):
+        prepare_photo(img, (1, 28, 28), [0.0], [1.0], digits=True, camera=True)
+
+
+def test_prepare_photo_digits_normalises():
+    img = _digit_photo(160, 120, shape="1", pen=6, seed=3)
+    d = prepare_digit(img, camera=True)
+    x = prepare_photo(img, (1, 28, 28), [0.1307], [0.3081], digits=True, camera=True)
+    assert x.shape == (1, 28, 28) and x.dtype == np.float32
+    mul = np.float32(1) / np.float32(0.3081)
+    add = np.float32(0.1307) / np.float32(0.3081)
+    np.testing.assert_array_equal(x.reshape(-1), d * mul - add)
+    big = _digit_photo(1000, 800, shape="1", pen=12, seed=3)    # bigger than 800x600: centre square, as the phone
+    np.testing.assert_array_equal(prepare_digit(big), prepare_digit(big, camera=True))
+
+
+@needs_java
+def test_export_writes_digit_setting(tmp_path):
+    model = nn.Sequential(nn.Conv2d(1, 4, 3), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(4, 10))
+    res = keypadml.export(model, torch.rand(2, 1, 28, 28), out_dir=tmp_path, name="d",
+                          photo=dict(mean=[0.0], std=[1.0], digits=True))
+    with zipfile.ZipFile(res.jar) as z:
+        cfg = z.read("bench.cfg").decode()
+        names = z.namelist()
+    assert "photo_digits=1" in cfg.splitlines()
+    assert "kp/Digits.class" in names and "kp/AnswerCanvas.class" in names
+    assert res.info["photo"]["digits"] is True

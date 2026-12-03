@@ -51,10 +51,10 @@ import torch.nn.functional as F
 from torchvision import datasets, transforms
 import keypadml
 
-# 1. Dataset: MNIST digits, inverted to dark ink on white, like a photo of a digit on paper
-tf = transforms.Compose([transforms.ToTensor(), lambda t: 1 - t])
-train = datasets.MNIST("data", train=True, download=True, transform=tf)
-test = datasets.MNIST("data", train=False, download=True, transform=tf)
+# 1. Dataset: MNIST handwritten digits (downloaded on first run), with small random shifts
+train = datasets.MNIST("data", train=True, download=True, transform=transforms.Compose([
+    transforms.RandomAffine(10, translate=(0.08, 0.08), scale=(0.9, 1.1)), transforms.ToTensor()]))
+test = datasets.MNIST("data", train=False, download=True, transform=transforms.ToTensor())
 
 # 2. A small CNN: two conv blocks and a classifier
 model = nn.Sequential(
@@ -63,7 +63,7 @@ model = nn.Sequential(
     nn.Flatten(), nn.Linear(16 * 7 * 7, 10),
 )
 
-# 3. Train for 5 epochs (under a minute on a CPU; about 98% test accuracy)
+# 3. Train for 5 epochs (about a minute on a CPU)
 opt = torch.optim.Adam(model.parameters(), lr=1e-3)
 loader = torch.utils.data.DataLoader(train, batch_size=64, shuffle=True)
 x_test, y_test = next(iter(torch.utils.data.DataLoader(test, batch_size=len(test))))
@@ -80,15 +80,17 @@ for epoch in range(5):
 inputs, labels = keypadml.sample(test, n=20)
 result = keypadml.export(model.eval(), inputs, labels, out_dir="bench", name="MNIST",
                          class_names=[str(d) for d in range(10)],
-                         photo=dict(mean=[0.0], std=[1.0]))  # Try it: camera and photos
+                         photo=dict(mean=[0.0], std=[1.0], digits=True))  # Try it: photos of digits
 print(result)               # jar size, parameters, multiply-adds, memory estimate
 keypadml.verify(result)     # optional (needs Java): run the phone's code on this PC
 ```
 
 **Run it on the phone.** Copy `bench/MNIST.jar` to the phone, open it and press **Start**. The
 results are saved on the memory card in `keypadml/<phone model>/`. Then choose **Try it: camera** and
-photograph a digit written large with a dark pen on white paper, filling the middle of the picture:
-the phone shows the digit it reads.
+photograph a digit written on paper: with `digits=True` the phone finds the digit in the picture and
+makes it an MNIST digit (white on black, thick strokes, fitted and centred) before the model reads it,
+so a model trained on plain MNIST reads real handwriting. The answer page shows what the model saw,
+its answer and a bar for each digit.
 
 **Read the report** on your computer. Here is a real Nokia 6600i run of a LeNet (shortened):
 
@@ -107,6 +109,24 @@ keypadml report: LeNet (model id 554f28fb7a9d)
        183.00   57.4%  conv         conv2  1.31 MMAC/s
         93.00   29.2%  conv         conv1  1.26 MMAC/s
 ```
+
+## On the phone
+
+What the app looks like, step by step: the benchmark, its results, then **Try it** with a photo from the
+memory card. (Screenshots from the MicroEmulator phone emulator on a PC, so the times are the PC's.)
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_1_benchmark.png" width="200" alt="Benchmark running: Running 100/300 with a progress bar"><br><sub>1. The benchmark runs</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_2_results.png" width="200" alt="Results page: top-1 90%, median time, parity OK, and the test photos with their predicted classes, one wrong in red"><br><sub>2. The results page</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_3_tryit_menu.png" width="200" alt="Menu with Save again, Show file, Exit, Camera and Load photo"><br><sub>3. Menu: Try it options</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_4_load_photo.png" width="200" alt="Photo browser listing digit4.jpg, digit7.jpg, ship.jpg, car.jpg and horse.jpg"><br><sub>4. Load photo: pick a photo</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_5_answer_digit.png" width="200" alt="Answer page of a digit model: the prepared 28x28 digit, a large 4, 93% sure, and a bar per digit"><br><sub>5. Answer: digit model</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/said-ohamouddou/padkeml/main/docs/screenshots/emulator_6_answer_cifar.png" width="200" alt="Answer page of a CIFAR-10 model: the photo, automobile, 77% sure, and the five most likely classes"><br><sub>6. Answer: CIFAR-10 model</sub></td>
+  </tr>
+</table>
 
 ## Results on real phones
 
@@ -136,7 +156,9 @@ Raw files: [`results/`](https://github.com/said-ohamouddou/padkeml/tree/main/res
   and refuses models that need more than twice that.
 - **Results page on the phone:** test inputs as pictures with the predicted class, green when right
   and red when wrong.
-- **Try it:** image models can also classify a **camera snapshot** or a **photo** from the memory card.
+- **Try it:** image models can also classify a **camera snapshot** or a **photo** from the memory card,
+  with an answer page showing what the model saw, its answer and a bar per class; digit models
+  (`digits=True`) find and prepare a handwritten digit first.
   See [docs/try-it.md](https://github.com/said-ohamouddou/padkeml/blob/main/docs/try-it.md).
 
 ## Documentation

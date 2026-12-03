@@ -43,6 +43,8 @@ public final class TryIt implements CommandListener {
     static final int[][] SIZES = {{160, 120}, {320, 240}, {640, 480}};
     /** Memory kept free on top of the picture: the screens, the answer and a little room for the phone. */
     static final int MARGIN = 48 * 1024;
+    /** Digit models: photos with more pixels than this are taken as camera photos (centre square only). */
+    static final int BIG_PHOTO = 800 * 600;
 
     // Priorities after the benchmark's own commands (1-3), camera first, then photo, side by side.
     private final Command cameraCmd = new Command("Camera", "Try it: camera", Command.SCREEN, 4);
@@ -78,6 +80,8 @@ public final class TryIt implements CommandListener {
     private InputStream pictureFile;
     /** How the picture was read, for the answer screen and the log. */
     private String how;
+    /** Digit models: use the centre square of the picture (camera snapshots and big photos). */
+    private boolean cropCentre;
 
     /** The current try, for its log: "camera" or "photo" (null: none), its steps, when it began. */
     private String source;
@@ -210,10 +214,15 @@ public final class TryIt implements CommandListener {
         return 4L * pixels + pixels / 2 + MARGIN;
     }
 
-    /** The smallest snapshot that covers the input, or the largest smaller one that fits in memory. */
+    /**
+     * The smallest snapshot that covers the input (digit models: the largest, as the digit is found in
+     * it), or the largest smaller one that fits in memory.
+     */
     private void chooseSnapshotSize() {
         int want = SIZES.length - 1;
-        for (int i = SIZES.length - 1; i >= 0; i--) if (Math.min(SIZES[i][0], SIZES[i][1]) >= Math.max(h, w)) want = i;
+        if (!bench.photoDigits) {
+            for (int i = SIZES.length - 1; i >= 0; i--) if (Math.min(SIZES[i][0], SIZES[i][1]) >= Math.max(h, w)) want = i;
+        }
         for (int i = want; i >= 0; i--) {
             if (fits(snapshotBytes(SIZES[i][0] * SIZES[i][1]))) {
                 snapW = SIZES[i][0];
@@ -241,6 +250,7 @@ public final class TryIt implements CommandListener {
                     note("picture " + size[0] + "x" + size[1] + ", snapshot " + (t1 - t0) + " ms");
                     need(size, 0, "This camera picture");
                     long t2 = System.currentTimeMillis();
+                    cropCentre = true;
                     use(Image.createImage(jpeg, 0, jpeg.length), "whole");
                     jpeg = null;
                     answer("Snapshot", t1 - t0, t2, t0);
@@ -377,6 +387,7 @@ public final class TryIt implements CommandListener {
                 in = null;
                 if (size == null) throw new Exception(entry + " is not a JPEG or PNG picture this app can read");
                 note("picture " + size[0] + "x" + size[1]);
+                cropCentre = (long) size[0] * size[1] > BIG_PHOTO;
                 need(size, bytes, "This photo");    // too big: says how big a picture fits
                 openWhole(url);
             } else {
@@ -387,6 +398,7 @@ public final class TryIt implements CommandListener {
                     throw new Exception(entry + ": " + e.getMessage());
                 }
                 int[] size = {j.fullWidth, j.fullHeight};
+                cropCentre = (long) size[0] * size[1] > BIG_PHOTO;
                 note("picture " + size[0] + "x" + size[1] + ", EXIF thumbnail " + (j.thumbnail != null ? "yes" : "none")
                         + (j.problem != null ? ", " + j.problem : ""));
                 if (fits(4L * size[0] * size[1] + bytes + MARGIN)) {
@@ -419,7 +431,7 @@ public final class TryIt implements CommandListener {
      * true if the decoder keeps reading in.
      */
     private boolean openBig(Jpeg j, InputStream in, int[] size) throws Exception {
-        int target = Math.max(h, w), shortSide = Math.min(size[0], size[1]);
+        int target = bench.photoDigits ? Digits.MAX_SIDE : Math.max(h, w), shortSide = Math.min(size[0], size[1]);
         byte[] thumb = j.thumbnail;
         int[] ts = thumb != null ? Photo.size(new ByteArrayInputStream(thumb)) : null;
         if (ts == null) thumb = null;
@@ -505,42 +517,86 @@ public final class TryIt implements CommandListener {
      * ("Snapshot"), shown with firstMs, or null when there is none (a photo); decodeStart: when
      * decoding began; t0: when the user asked.
      */
-    private void answer(String first, long firstMs, long decodeStart, long t0) {
+    private void answer(String first, long firstMs, long decodeStart, long t0) throws Exception {
         float[] in = net.input();
-        Photo.prepare(picture, picW, picH, c, h, w, bench.photoMean, bench.photoStd, in);
-        dropPicture();                          // only the input is needed now: free the picture for the model
-        int[] tsize = new int[2];
-        int[] argb = Photo.picture(in, c, h, w, bench.photoMean, bench.photoStd, 96, tsize);
+        int[] argb;
+        int pw, ph;
+        if (bench.photoDigits) {
+            float[] digit = digitInput();           // MNIST-style: white digit on black, values 0..1
+            float mul = 1f / bench.photoStd[0], add = bench.photoMean[0] / bench.photoStd[0];
+            argb = new int[digit.length];
+            for (int i = 0; i < digit.length; i++) {
+                in[i] = digit[i] * mul - add;
+                int v = (int) (digit[i] * 255);
+                argb[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+            }
+            pw = w;
+            ph = h;
+        } else {
+            Photo.prepare(picture, picW, picH, c, h, w, bench.photoMean, bench.photoStd, in);
+            dropPicture();                      // only the input is needed now: free the picture for the model
+            int[] tsize = new int[2];
+            argb = Photo.picture(in, c, h, w, bench.photoMean, bench.photoStd, 96, tsize);
+            pw = tsize[0];
+            ph = tsize[1];
+        }
         long t1 = System.currentTimeMillis();
         float[] out = net.run(in);
         long t2 = System.currentTimeMillis();
-        int k = Math.min(3, net.outputSize);
+        int n = net.outputSize;
+        int[] order = new int[n];
+        float[] sorted = new float[n];
+        Bench.top(out, n, order, sorted);
+        float[] probs = new float[n];
+        String[] labels = new String[n];
+        for (int i = 0; i < n; i++) {
+            probs[order[i]] = sorted[i];
+            labels[i] = name(i);
+        }
+        int k = Math.min(3, n);
         int[] cls = new int[k];
         float[] prob = new float[k];
-        Bench.top(out, net.outputSize, cls, prob);
+        System.arraycopy(order, 0, cls, 0, k);
+        System.arraycopy(sorted, 0, prob, 0, k);
 
-        Form f = new Form("Try it");
-        try {
-            f.append(new ImageItem(null, Image.createRGBImage(argb, tsize[0], tsize[1], false),
-                    Item.LAYOUT_CENTER | Item.LAYOUT_NEWLINE_AFTER, "what the model sees"));
-        } catch (OutOfMemoryError e) {
-            // the answer without its picture
-        }
-        argb = null;
         StringBuffer sb = new StringBuffer();
-        for (int i = 0; i < k; i++) sb.append(name(cls[i])).append("  ").append(percent(prob[i])).append("%\n");
-        f.append(new StringItem(null, sb.toString()));
-        sb.setLength(0);
-        if (first != null) sb.append(first).append(' ').append(seconds(firstMs)).append(", ");
-        sb.append("preparing ").append(seconds(t1 - decodeStart)).append(", model ").append(seconds(t2 - t1))
-                .append(": ").append(seconds(t2 - t0)).append(" in all.\n");
-        sb.append("Picture ").append(picW).append('x').append(picH)
-                .append(how.equals("whole") ? "" : " (" + how + ")").append(", input ").append(w).append('x').append(h)
-                .append(". Free memory ").append(free() / 1024).append(" KB.");
-        f.append(new StringItem(null, sb.toString()));
-        done(f);
-        String saved = save(answerFields(cls, prob, firstMs, t1 - decodeStart, t2 - t1, t2 - t0));
-        if (saved.length() > 0) f.append(new StringItem(null, saved));
+        if (first != null) sb.append(first.toLowerCase()).append(' ').append(seconds(firstMs)).append(", ");
+        sb.append("preparing ").append(seconds(t1 - decodeStart)).append(", model ").append(seconds(t2 - t1));
+        AnswerCanvas page = new AnswerCanvas(bench.name, argb, pw, ph, labels, probs, sb.toString(), "Saving...");
+        done(page);
+        page.setFooter(save(answerFields(cls, prob, firstMs, t1 - decodeStart, t2 - t1, t2 - t0)));
+    }
+
+    /**
+     * Digit models: the picture (its centre square for camera snapshots and big photos), shrunk to a
+     * grey copy of at most Digits.MAX_SIDE pixels, then made into an MNIST-style digit by Digits.
+     */
+    private float[] digitInput() throws Exception {
+        int x0 = 0, y0 = 0, cw = picW, ch = picH;
+        if (cropCentre) {
+            int[] sq = Digits.centerSquare(picW, picH, Digits.CAMERA_CROP);
+            x0 = sq[0];
+            y0 = sq[1];
+            cw = sq[2];
+            ch = sq[2];
+        }
+        Digits.Shrinker shrink = new Digits.Shrinker(cw, ch, Digits.MAX_SIDE);
+        int[] row = new int[picW];
+        int[] part = cw == picW ? row : new int[cw];
+        for (int y = 0; y < y0 + ch; y++) {
+            picture.row(y, row);
+            if (y < y0) continue;
+            if (part != row) System.arraycopy(row, x0, part, 0, cw);
+            shrink.addRow(part);
+        }
+        dropPicture();
+        note("digit: " + (cropCentre ? "centre " + cw + "x" + ch + ", " : "") + "grey " + shrink.w + "x" + shrink.h);
+        float[] digit = Digits.toMnist(shrink.gray, shrink.w, shrink.h);
+        if (digit == null) {
+            throw new Exception("no digit found in the picture. Write it large with a dark pen, fill the middle of"
+                    + " the picture, and use good light");
+        }
+        return digit;
     }
 
     /** The answer's part of the log: classes and probabilities, picture, how it was read, times. */
@@ -655,11 +711,11 @@ public final class TryIt implements CommandListener {
         display.setCurrent(f);
     }
 
-    private void done(Form f) {
-        addCommands(f);
-        f.addCommand(backCmd);
-        f.setCommandListener(this);
-        display.setCurrent(f);
+    private void done(Displayable d) {
+        addCommands(d);
+        d.addCommand(backCmd);
+        d.setCommandListener(this);
+        display.setCurrent(d);
     }
 
     private interface Job {
