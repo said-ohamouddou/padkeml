@@ -51,9 +51,10 @@ import torch.nn.functional as F
 from torchvision import datasets, transforms
 import keypadml
 
-# 1. Dataset: MNIST handwritten digits (downloaded on first run)
-train = datasets.MNIST("data", train=True, download=True, transform=transforms.ToTensor())
-test = datasets.MNIST("data", train=False, download=True, transform=transforms.ToTensor())
+# 1. Dataset: MNIST digits, inverted to dark ink on white, like a photo of a digit on paper
+tf = transforms.Compose([transforms.ToTensor(), lambda t: 1 - t])
+train = datasets.MNIST("data", train=True, download=True, transform=tf)
+test = datasets.MNIST("data", train=False, download=True, transform=tf)
 
 # 2. A small CNN: two conv blocks and a classifier
 model = nn.Sequential(
@@ -72,13 +73,16 @@ for x, y in torch.utils.data.DataLoader(train, batch_size=64, shuffle=True):
 # 4. Export the model with 20 test digits to bench/MNIST.jar
 inputs, labels = keypadml.sample(test, n=20)
 result = keypadml.export(model.eval(), inputs, labels, out_dir="bench", name="MNIST",
-                         class_names=[str(d) for d in range(10)])
+                         class_names=[str(d) for d in range(10)],
+                         photo=dict(mean=[0.0], std=[1.0]))  # Try it: camera and photos
 print(result)               # jar size, parameters, multiply-adds, memory estimate
 keypadml.verify(result)     # optional (needs Java): run the phone's code on this PC
 ```
 
 **Run it on the phone.** Copy `bench/MNIST.jar` to the phone, open it and press **Start**. The
-results are saved on the memory card in `keypadml/<phone model>/`.
+results are saved on the memory card in `keypadml/<phone model>/`. Then choose **Try it: camera** and
+photograph a digit written large with a dark pen on white paper, filling the middle of the picture:
+the phone shows the digit it reads.
 
 **Read the report** on your computer. Here is a real Nokia 6600i run of a LeNet (shortened):
 
