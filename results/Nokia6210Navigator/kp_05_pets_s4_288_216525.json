@@ -1,0 +1,51 @@
+{
+"format": "keypadml-results",
+"version": 2,
+"name": "05_pets_s4_288",
+"model_id": "bfc2ad538037",
+"platform": "Nokia6210Navigator/.25/sw_platform=S60;sw_platform_version=3.2;java_build_version=74701",
+"configuration": "CLDC-1.1",
+"profiles": "MIDP-2.1",
+"java_vm": null,
+"heap_total": 147456,
+"heap_free_start": 30664,
+"heap_free_loaded": 226324,
+"heap_free_end": 225852,
+"heap_total_loaded": 2018304,
+"heap_model_bytes": 1675188,
+"heap_model_min_bytes": 1672136,
+"params": 24050,
+"load_ms": 201,
+"first_run_ms": 55536,
+"n_inputs": 1,
+"runs": 5,
+"warmup": 1,
+"profile_reps": 1,
+"output_size": 2,
+"input_shape": [3,288,288],
+"batch_size": 1,
+"outputs": "full",
+"ref_agree": 1,
+"ref_max_rel_diff": 2.4077832E-7,
+"timing": "isolated",
+"loader": "parts",
+"screen_updates": 7,
+"labels": [1],
+"preds": [1],
+"times_ms": [
+[60988,52337,52443,60084,57678]
+],
+"output_values": [
+[-0.85268736,1.9803985]
+],
+"layers": [
+{"index":0,"name":"_0","kind":"conv","ms_total":4592,"reps":1},
+{"index":1,"name":"_3","kind":"conv","ms_total":24088,"reps":1},
+{"index":2,"name":"_6","kind":"maxpool","ms_total":73,"reps":1},
+{"index":3,"name":"_7","kind":"conv","ms_total":32431,"reps":1},
+{"index":4,"name":"_10","kind":"maxpool","ms_total":37,"reps":1},
+{"index":5,"name":"_11","kind":"adaptive_avg","ms_total":9,"reps":1},
+{"index":6,"name":"_13","kind":"linear","ms_total":0,"reps":1}
+],
+"complete": true
+}

@@ -49,16 +49,12 @@ Image sizes, memory and times are estimates except where a phone file confirms t
 normalisation), so after the benchmark they classify a camera snapshot or a photo. Try it runs only
 after the results file is saved and does not change the benchmark; it is not part of the session.
 
-**Session 1 on the Nokia 6600i (2026-12-02), a pilot:** jars 01-13 and 15-19 ran with the runtime before
-Try it (`results/nokia6600i/session1/`). All jars are rebuilt with Try it and every phone, the 6600i
-included, runs the full session again with the same new jars.
+**Results:** each phone saves its results on the memory card in `keypadml/<phone model>/`; they are
+copied unchanged to `results/<phone model>/` with a `SHA256SUMS` file, and summarised in
+[benchmark-results.md](benchmark-results.md). Earlier pilot runs on the Nokia 6600i, made with jars
+from before the final set, are not part of the results.
 
-**Session 2 on the Nokia 6600i, interrupted:** jars 01-05 ran with the Try it jars made before the
-project's rename (`results/nokia6600i/session2_partial/`; 01 and 02 were saved twice, the same run).
-Every phone, the 6600i included, runs the full session with the keypadml jars (group B at one size);
-their results are saved on the memory card in `keypadml/<phone model>/`.
-
-## Notes for the write-up
+## Notes
 
 - **Making the jars:** `benchmarks/pets.py`, `benchmarks/mnist.py`, `benchmarks/kws.py`, `benchmarks/small.py`. Each refuses to train
   again over saved weights (GPU training is not bit-reproducible); `--export-only` makes the same jar from the

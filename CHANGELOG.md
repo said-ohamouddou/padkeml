@@ -2,6 +2,9 @@
 
 ## 0.3.0 (unreleased)
 
+* **Benchmark results on real phones.** The 20 benchmark jars ran on a Nokia 6600i slide, 6210 Navigator,
+  E72 and C7; the results files are in `results/<phone model>/` and summarised in the README and
+  `docs/benchmark-results.md`.
 * **New name: keypadml** (was retrobench, a name other projects use). The package, the command and
   the import are `keypadml`; the jar's classes are in package `kp`; files are saved as
   `kp_<name>_<n>.json` in `keypadml/<phone model>/` on the memory card, with the format

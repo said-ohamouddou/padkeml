@@ -12,6 +12,22 @@ file. Back on your computer,
 `keypadml report` gives you **latency, accuracy, memory use, per-layer timings, and a
 check that the phone computed the same outputs as PyTorch**.
 
+<p align="center">
+  <img src="docs/screenshots/nokia6600i_cifar10.png" height="300"
+       alt="Nokia 6600i slide showing the results page of a CIFAR-10 ResNet-8: top-1 95%, median 8389 ms, parity OK, and eight test photos with their predicted classes">
+  <img src="docs/screenshots/nokia6210_pets.png" height="300"
+       alt="Nokia 6210 Navigator showing the results page of a cat-or-dog network at 88 by 88 pixels: a dog photo predicted as dog with 92%, median 1248 ms, parity OK">
+  <img src="docs/screenshots/sonyericssonc902_pets.png" height="300"
+       alt="Sony Ericsson C902 showing the results page of a cat-or-dog network at 96 by 96 pixels: a dog photo predicted as dog with 91%, median 6119 ms, parity OK">
+  <img src="docs/screenshots/nokiae72_fmnist.png" height="300"
+       alt="Nokia E72 showing the results page of a Fashion-MNIST LeNet: top-1 90%, median 121 ms, parity OK, and four clothing images with their predicted classes">
+  <img src="docs/screenshots/nokiac7_mnist.png" height="300"
+       alt="Nokia C7 showing the results page of an MNIST LeNet: top-1 100%, median 95 ms, parity OK, and four handwritten digits with their predicted classes">
+</p>
+<p align="center"><sub>Real phones, left to right: Nokia 6600i slide (CIFAR-10, ResNet-8), Nokia 6210 Navigator
+(cat or dog, 88&nbsp;px), Sony Ericsson C902 (cat or dog, 96&nbsp;px), Nokia E72 (Fashion-MNIST, LeNet) and
+Nokia C7 (MNIST, LeNet).</sub></p>
+
 ```python
 import keypadml
 
@@ -82,8 +98,10 @@ with the phone's code) and `keypadml emulate` (open it in MicroEmulator).
    folders saves at the top of the card (or in the phone memory). `phone_folder=False` saves at the
    top of the card.
 
-   <img src="docs/screenshots/results-page.png" width="240" align="right"
-        alt="Results page: top-1 97%, median time, parity OK, heap; a 4 by 3 grid of digits with the predicted class under each, one wrong in red">
+   <p align="center">
+     <img src="docs/screenshots/results-page.png" width="240"
+          alt="Results page: top-1 97%, median time, parity OK, heap; a 4 by 3 grid of digits with the predicted class under each, one wrong in red">
+   </p>
 
    **The results page** shows the main numbers at the top (top-1 accuracy, median and first-run
    time, the parity check, memory), then the test inputs as small pictures with the model's
@@ -139,7 +157,7 @@ result = keypadml.export(model, inputs, labels, out_dir="bench", class_names=["c
   thumbnail is used, or the phone asks for a smaller copy. Big PNGs must be made smaller first.
   `prepare_photo` matches the phone exactly for pictures it opens whole; a photo shrunk by the
   decoder differs by a few levels of 255 (the decoder is tested against libjpeg).
-* **Speed** on a Nokia 6600i (logs in `results/nokia6600i/tryit/`): the snapshot itself takes about
+* **Speed** on a Nokia 6600i: the snapshot itself takes about
   5 s, and a CIFAR-10 ResNet-8 (32x32) answers 14.6 s after Snap, 8.8 s of it the model. A
   5-megapixel photo is prepared in 2.0 s from its thumbnail, or in 7-10 s by the decoder at 1/4 size;
   with the 304x304 Pets model the answer then comes after about 50 s, most of it the model.
@@ -160,14 +178,16 @@ result = keypadml.export(model, inputs, labels, out_dir="bench", class_names=["c
 | `examples/cifar10_cnn.py` → `examples/bench_cifar10/` | CIFAR-10 colour photos (32 × 32, 10 classes), 50 in the jar, with class names | 3 conv blocks, 33,834 weights, 2.8 M multiply-adds | 298 KB | 77.9% on the 10,000 test photos (92% on the 50 in the jar, a small sample) | measured: 2.11 s per photo (median), 92% (same as PyTorch), parity 6.5e-7 |
 | `examples/big_input.py` → `examples/bench_big256/` (and `--sizes 256 288`) | one CIFAR-10 photo enlarged to 256 × 256, a big input for a 2 MB heap (about 1.4 MB estimated) | stride-4 first layer, 24,570 weights, 41 M multiply-adds | 228 KB | 58.5% on the enlarged test set | measured: 34.8 s per image (36.1 s in an earlier run), same answer as PyTorch, parity 4.3e-7; 288 × 288: 41.3 s, 1,636 KB for model + inputs, parity 2.3e-7 |
 
-<img src="docs/screenshots/results-page-cifar10.png" width="240" align="right"
-     alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
+<p align="center">
+  <img src="docs/screenshots/results-page-cifar10.png" width="240"
+       alt="Results page of the CIFAR-10 example: colour photos with class names, wrong ones in red such as cat (dog)">
+</p>
 
 Both scripts train the model (MNIST: 1–2 minutes on a CPU; CIFAR-10: a few minutes on a GPU),
 export it, and check the jar on the PC with `keypadml verify`. Both download their dataset into
 `examples/data/` the first time; pass `--data <folder>` to use a copy you already have. The
 CIFAR-10 example passes `class_names`, so the phone's results page shows "cat", "ship" and so on
-(right). Phone results: `tests/data/nokia6600i_lenet_v0.3.json` and
+(above). Phone results: `tests/data/nokia6600i_lenet_v0.3.json` and
 `tests/data/nokia6600i_cifar10_v0.3.json`, `tests/data/nokia6600i_big256_v0.3.json`, `tests/data/nokia6600i_big256_parts.json` and `tests/data/nokia6600i_big288_parts.json`.
 
 **Speed differs between models.** On the Nokia 6600i, LeNet and CIFAR-10 (activations up to 80 KB) run
@@ -332,53 +352,37 @@ decides. If it says *Out of memory*, halve `N` first; if `N` is already 1, use a
 * **Big images.** Memory grows with the image area: see
   [Choosing the image size and the number of inputs](#choosing-the-image-size-and-the-number-of-inputs).
 
-## Tested phones
+## Benchmark results
 
-Real phones only (emulators and `keypadml verify` on a PC don't count). All rows run the same
-jar, `examples/bench_lenet/LeNet.jar` (made by `examples/mnist_lenet.py`: LeNet, 61,706
-parameters, 0.42 M multiply-adds per input, float32 weights, 100 MNIST inputs, model id
-`554f28fb7a9d`), so the numbers can be compared. The jar was rebuilt for 0.3 (results page,
-JSON file) with the same model and inputs; the code that is timed did not change, so results
-from 0.2 and 0.3 jars can be compared.
+Twenty benchmark jars ran on each phone, the same jars byte for byte (`runs=5`, `warmup=1`, float32
+weights, real test inputs). The table shows the **median time per input** for five of them, and for
+every phone:
 
-| Phone | Firmware, Java | Status | Median latency | Accuracy, parity | Notes | keypadml | Results file |
-|---|---|---|---|---|---|---|---|
-| Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 317 ms per input (3.1 inputs/s); first run 344 ms, load 130 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | 2 MB heap, about 364 KB in use after loading; convolutions run at about 1.3 MMAC/s; jar 281 KB installs fine | 0.2.0 | [`tests/data/nokia6600i_lenet_v0.2.txt`](tests/data/nokia6600i_lenet_v0.2.txt) |
-| Nokia 6600i slide (Series 40) | 36.16, CLDC 1.1 / MIDP 2.1 | ✅ works | 321 ms per input (3.1 inputs/s); first run 343 ms, load 122 ms | top-1 97% (same as PyTorch); max relative difference 2.6e-7 | same phone with the 0.3 jar (results page, JSON file): within about 1% of the 0.2 run | 0.3.0 | [`tests/data/nokia6600i_lenet_v0.3.json`](tests/data/nokia6600i_lenet_v0.3.json) |
+| Phone | Platform | Java heap | MNIST, LeNet | Keywords, DS-CNN | CIFAR-10, ResNet-8 | Pets 88 px | Pets 304 px | Speed | Most heap used | Parity |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **Nokia 6600i slide** | Series 40 6th Ed. | 2 MB, fixed | 303 ms | 1.89 s | 8.39 s | 3.29 s | 40.8 s | 1.41 | 1,838 KB | ✅ 20/20 |
+| **Nokia 6210 Navigator** | S60 3rd Ed. FP2 | grows on demand | 417 ms | 2.68 s | 12.0 s | 4.54 s | 61.7 s | 0.94 | 1,926 KB | ✅ 20/20 |
+| **Nokia E72** | S60 3rd Ed. FP2 | grows on demand | 121 ms | 743 ms | 3.50 s | 1.42 s | 16.6 s | 3.47 | 1,932 KB | ✅ 20/20 |
+| **Nokia C7** | Symbian^3 | grows on demand | 96 ms | 573 ms | 2.71 s | 1.05 s | 13.0 s | 4.43 | 1,926 KB | ✅ 20/20 |
 
-Status: ✅ works · ⚠️ runs with problems (say which in Notes) · ❌ does not run.
+* **Speed:** million multiply-adds per second on the largest jar (Pets 304 px, 57.7 M multiply-adds).
+* **Most heap used:** the Java heap in use with the Pets 304 px model and its input loaded.
+* **Parity:** jars whose outputs match PyTorch: the same top-1 class for every input, relative
+  difference at most 7.2e-6.
 
-**Not tested yet:** other Nokia Series 40 phones, Nokia/Symbian S60, Sony Ericsson, Samsung,
-LG, Motorola. Phones with only CLDC 1.0 cannot run keypadml (no floating point).
-
-**Add your phone:** install `examples/bench_lenet/LeNet.jar` (use this jar rather than
-re-running the example, which retrains the model and may change it slightly), press Start, and
-send the results file (or a photo of the results page) in an issue or pull request. Please include the
-phone model and firmware. A pull request can add the file to `tests/data/` and a row to this
-table. If the jar does not install or the app fails, that is worth a row too: write down the
-error message.
+All results (image sizes, five architectures at 88 × 88, nine tasks), accuracies and notes:
+[docs/benchmark-results.md](docs/benchmark-results.md). Results files: `results/<phone>/`.
+The Sony Ericsson C902 has not run the session yet.
 
 ## How it works
 
 `export()` traces the model with `torch.fx`, converts it to a small list of operations (folding
 BatchNorm, fusing activations, planning reusable buffers), and writes `model.bin`, `inputs.bin`
 and `bench.cfg` (plus `ref.bin` for the phone's own parity check and the optional
-`classes.bin`) into a jar next to a precompiled, preverified Java runtime (`java/phone/rb`,
+`classes.bin`) into a jar next to a precompiled, preverified Java runtime (`java/phone/kp`,
 CLDC 1.1 / MIDP 2.0, about 30 KB in the jar). `reference.npz` and `export.json` in the output folder hold what
 `report` needs. File formats are documented in `src/keypadml/serialize.py` and
 `docs/results-format.md`.
-
-## Development
-
-```bash
-pip install -e ".[test]"
-pytest                                   # the model tests need Java 8+ (skipped otherwise)
-python scripts/build_runtime.py          # after editing java/: needs a JDK 8
-python scripts/make_icon.py              # redraws the logo (needs Pillow)
-```
-
-The logo (`src/keypadml/_runtime/icon.png`, 46 × 46) is the app's icon in the phone's menu and
-on its start screen; `docs/logo.png` is the same picture 4 × larger.
 
 ## Licence
 
